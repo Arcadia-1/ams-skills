@@ -54,7 +54,10 @@ def main() -> int:
         for p in ROOT.rglob("*")
         if p.is_file()
         and ".git" not in p.parts
+        and ".venv" not in p.parts
         and "__pycache__" not in p.parts
+        and not p.relative_to(ROOT).as_posix().startswith(("docs/handbooks/", "docs/qa-dataset/"))
+        and p.name != ".DS_Store"
         and not p.name.endswith(".pyc")
     )
 

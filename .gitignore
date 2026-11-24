@@ -15,6 +15,10 @@ extract_text.py
 # Raw source materials
 raw_materials/
 
+# Local generated presentation handbooks & QA datasets (binary PPTX/PDF/JSONL; distribute via GitHub Releases)
+docs/handbooks/
+docs/qa-dataset/
+
 # Spectre simulation outputs and local PDK/DUT hooks
 psf/
 *.ahdlSimDB/
