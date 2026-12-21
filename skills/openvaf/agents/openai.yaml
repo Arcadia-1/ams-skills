@@ -1,0 +1,7 @@
+interface:
+  display_name: "OpenVAF + ngspice"
+  short_description: "Compile Verilog-A device models to OSDI and run them in ngspice"
+  default_prompt: "Use $openvaf to compile a Verilog-A device model with OpenVAF and simulate it in ngspice."
+
+policy:
+  allow_implicit_invocation: true

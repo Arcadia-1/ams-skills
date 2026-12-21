@@ -1,0 +1,7 @@
+interface:
+  display_name: "EVAS Verilog-A Simulation"
+  short_description: "Event-driven simulation of voltage-mode Verilog-A models without a commercial license"
+  default_prompt: "Use $evas-sim to check and simulate a Verilog-A behavioral model with EVAS."
+
+policy:
+  allow_implicit_invocation: true

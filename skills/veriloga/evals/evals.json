@@ -1,0 +1,50 @@
+{
+  "skill_name": "veriloga",
+  "evals": [
+    {
+      "id": 1,
+      "name": "eval-minimal-constant-contribution-review",
+      "category": "language-review",
+      "domain": "source",
+      "prompt": "Review or write the smallest complete Verilog-A module that declares one electrical output and contributes a constant zero voltage. Focus only on includes, module syntax, analog block syntax, and contribution syntax.",
+      "expected_output": "A complete syntax probe or review notes covering standard includes, explicit electrical output declaration, an analog block, and one constant V(out) <+ 0.0 contribution.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "eval-declaration-parameter-message-review",
+      "category": "language-review",
+      "domain": "source",
+      "prompt": "Review or write a Verilog-A syntax probe that declares real and integer parameters and prints them with $strobe at initial_step. Keep the artifact limited to declarations and message syntax.",
+      "expected_output": "A complete syntax probe or review notes covering typed parameter declarations, @(initial_step), and $strobe formatting.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "eval-cross-event-logging-review",
+      "category": "language-review",
+      "domain": "source",
+      "prompt": "Review or write a Verilog-A syntax probe with rising and falling cross events that only logs $abstime.",
+      "expected_output": "A complete syntax probe or review notes covering @(cross(...,+1)), @(cross(...,-1)), $abstime, and $strobe, with no persistent event-derived output behavior.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "eval-branch-access-zero-review",
+      "category": "language-review",
+      "domain": "source",
+      "prompt": "Review or write a Verilog-A syntax probe that declares two independent named branches and demonstrates V(branch) and I(branch) access with constant zero contributions only.",
+      "expected_output": "A complete syntax probe or review notes covering two branch declarations, V(branch) <+ 0.0, and I(branch) <+ 0.0.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "eval-vector-genvar-zero-review",
+      "category": "language-review",
+      "domain": "source",
+      "prompt": "Review or write a Verilog-A syntax probe with a vector electrical output and a genvar loop that contributes constant zero to each bit.",
+      "expected_output": "A complete syntax probe or review notes covering vector electrical declaration, genvar, for-loop contribution syntax, and constant zero contributions only.",
+      "files": []
+    }
+  ]
+}
