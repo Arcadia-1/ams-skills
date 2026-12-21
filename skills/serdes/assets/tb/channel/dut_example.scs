@@ -1,0 +1,7 @@
+// Example circuit: the bundled 0.5 m mtline channel. Replace it with your own netlist.
+simulator lang=spectre
+include "channel_diff_lossy.scs"
+
+subckt dut_channel INP INN OUTP OUTN VSS
+    XCH (INP INN OUTP OUTN VSS) channel_diff_lossy ch_len=0.50
+ends dut_channel

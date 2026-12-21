@@ -1,14 +1,14 @@
 // =============================================================================
 // Process-Independent Frequency Divider / MMD Testbench (Integer & Frac-N)
 // =============================================================================
-// Drives `dut_divider` with a clean high-speed clock at `f_in` and verifies:
-//   - Exact time-averaged division ratio N_avg (supports both Integer-N and
-//     Fractional-N MASH 1-1-1 Multi-Modulus Dividers!)
+// Drives `dut_mmd` with a clean high-speed clock at `f_in` and verifies:
+//   - Exact time-averaged division ratio N_avg (Integer-N or Fractional-N
+//     MASH 1-1-1 multi-modulus divider)
 //   - Per-cycle instantaneous division ratio min/max/std (modulus span check)
 //   - Zero skipped or glitched divided edges
 //
 // DUT interface contract (4-pin frequency divider or MMD):
-//   subckt dut_divider CLK_IN CLK_OUT VDD VSS
+//   subckt dut_mmd CLK_IN CLK_OUT VDD VSS
 // =============================================================================
 
 simulator lang=spectre
@@ -32,7 +32,7 @@ VGND (VSS 0)    vsource dc=0   type=dc
 VCLK (CLK_IN 0) vsource type=pulse val0=0 val1=vdd \
     period=t_in delay=0 rise=tr fall=tf width=0.5*t_in
 
-I0 (CLK_IN CLK_OUT VDD VSS) dut_divider
+I0 (CLK_IN CLK_OUT VDD VSS) dut_mmd
 
 simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-13 \

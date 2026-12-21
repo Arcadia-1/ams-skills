@@ -2,7 +2,7 @@
 // Process-Independent Current-Steering DAC TB — Dynamic Supply PSRR & Jitter
 // =============================================================================
 // Three-stage dynamic sensitivity verification via Spectre `alter`:
-//   1. `tran_psrr`   : 50 mVpp coherent VDD ripple (m_rip=17) + tone (m_bin=67)
+//   1. `tran_psrr`   : 50 mVpp coherent VDD ripple (m_rip=67) + tone (m_bin=269)
 //                      -> dynamic psrr_db, f_rip spur & f_out +/- f_rip sidebands.
 //   2. `tran_clean`  : Clean reference (v_rip_pp=0, t_jitter_rms=0).
 //   3. `tran_jitter` : Calibrated RMS clock jitter (t_jitter_rms=5p) via
@@ -26,9 +26,9 @@ parameters \
     rload=50 \
     cload=100f \
     fs=200M \
-    n_fft=256 \
-    m_bin=67 \
-    m_rip=17 \
+    n_fft=1024 \
+    m_bin=269 \
+    m_rip=67 \
     amp_fs=0.98 \
     v_rip_pp=50m \
     t_jitter_rms=0 \

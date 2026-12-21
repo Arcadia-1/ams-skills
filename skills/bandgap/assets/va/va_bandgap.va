@@ -4,7 +4,7 @@
 //   - Realistic Tsividis/Brokaw 2nd-order temperature curvature using Spectre's
 //     live `$temperature` [K]:
 //       V_ref(T) = vref_nom - c_curv * (T - T0 - T * ln(T / T0))
-//     producing a physical concave parabola peaking at t0_c (~12-18 ppm/C over -40..125 C!)
+//     producing a physical concave parabola peaking at t0_c (~12-18 ppm/C over -40..125 C)
 //   - Smooth supply turn-on headroom (vdd_min) and finite DC/HF PSRR
 //   - Realistic 1-pole startup time constant (tau_start) & output resistance
 //   - White + 1/f output noise density for Spectre `noise` analysis

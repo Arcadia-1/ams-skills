@@ -2,14 +2,14 @@
 // Process-Independent End-to-End SerDes Link Top-Level Testbench (10 Gb/s NRZ)
 // =============================================================================
 // Verifies the complete high-speed transceiver equalization chain across a
-// severe long-reach backplane channel (`ch_len = 0.85 m`, ~ -24 dB @ 5 GHz!):
+// severe long-reach backplane channel (`ch_len = 0.85 m`, about -24 dB @ 5 GHz):
 //   PRBS-7 -> 4-Tap TX FFE -> Causal Lossy MTLINE Channel
 //          -> RX CTLE + VGA -> 3-Tap DFE + Slicer
 //
 // Extracts stage-by-stage eye diagrams (TX -> after Channel -> after CTLE ->
-// after DFE) and verifies bit-error-free recovery against the TX PRBS stream.
+// after DFE) and counts bit errors over more than one PRBS-7 period (127 bits).
 //
-// DUT interface contracts (plug in any mix of behavioral / transistor blocks!):
+// DUT interface contracts (plug in any mix of behavioral / transistor blocks):
 //   subckt dut_link_tx   INP INN CLK VDD VSS OUTP OUTN
 //   subckt dut_link_ctle INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN
 //   subckt dut_link_dfe  INP INN CLK H1 H2 H3 VREF_ERR VDD VSS SUMP SUMN DOUTP DOUTN ERRP ERRN
@@ -33,7 +33,7 @@ parameters \
     h3_dfe=0.005 \
     vref_err=0.25 \
     t_clk_rx_off=10p \
-    n_ui=220 \
+    n_ui=320 \
     temp_c=27
 
 parameters \
@@ -58,7 +58,7 @@ I_PRBS (CLK_TX VSS DINP DINN BIT_TX) va_prbs_gen mode=0 v_swing=0.8 v_cm=0.5 t_r
 // 2. 4-Tap TX FFE
 I_TX   (DINP DINN CLK_TX VDD VSS TXP TXN) dut_link_tx
 
-// 3. Long-Reach Causal Differential Channel (~ -24 dB @ 5 GHz!)
+// 3. Long-Reach Causal Differential Channel (about -24 dB @ 5 GHz)
 I_CH   (TXP TXN RXP RXN VSS) channel_diff_lossy ch_len=ch_len
 
 // 4. RX CTLE + VGA Front End (includes matched 50-ohm input termination)
@@ -73,5 +73,5 @@ simulatorOptions options psfversion="1.4.0" \
 
 tran tran stop=t_stop errpreset=conservative maxstep=5p
 
-save BIT_TX TXP TXN RXP RXN EQP EQN SUMP SUMN DOUTP DOUTN
+save BIT_TX CLK_RX TXP TXN RXP RXN EQP EQN SUMP SUMN DOUTP DOUTN
 saveOptions options save=selected

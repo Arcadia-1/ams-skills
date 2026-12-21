@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / 'output' / 'comparator' / 'cmp_ideal'
+OUT = Path(__file__).resolve().parents[3] / 'output' / 'comparator' / 'cmp_ideal'
 
 _VTH = 0.45
 

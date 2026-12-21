@@ -2,13 +2,14 @@
 // Process-Independent End-to-End 10 Gbaud (20 Gb/s) PAM4 Link Top-Level TB
 // =============================================================================
 // Verifies the complete PAM4 wireline equalization chain over a severe lossy
-// causal `mtline` channel (`ch_len = 0.55 m`, ~ -16 dB @ 5 GHz, completely
-// closing all 3 PAM4 eyes before RX equalization!):
+// causal `mtline` channel (`ch_len = 0.55 m`, about -15.5 dB @ 5 GHz,
+// closing all 3 PAM4 eyes before RX equalization):
 //   Gray PRBS-7 PAM4 Gen -> 3-Tap PAM4 TX FFE -> Causal Lossy Channel
 //                        -> RX CTLE + VGA -> 1-Tap PAM4 DFE + 3-Threshold Slicer
 //
 // Extracts stage-by-stage 3-eye progression (`tx_pam4`, `ch_pam4`, `ctle_pam4`,
-// `dfe_pam4`), TX & DFE IEEE 802.3 RLM, and latency-aligned 0-SER / 0-BER!
+// `dfe_pam4`), TX & DFE IEEE 802.3 RLM, and symbol and bit
+// errors with the 95 % BER bound they support.
 //
 // DUT interface contracts:
 //   subckt dut_pam4_tx   INP INN CLK VDD VSS OUTP OUTN

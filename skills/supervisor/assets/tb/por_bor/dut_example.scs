@@ -1,0 +1,7 @@
+// Example circuit: the bundled behavioral POR/BOR. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_por_bor.va"
+
+subckt dut_por_bor VDD VTRIM RSTB VSS
+    XPOR (VDD VTRIM RSTB VSS) va_por_bor
+ends dut_por_bor

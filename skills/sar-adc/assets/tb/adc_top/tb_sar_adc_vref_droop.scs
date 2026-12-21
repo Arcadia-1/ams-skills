@@ -8,7 +8,7 @@
 //   2. `tran_small` : undersized on-chip C_decap -> MSB VREF droop & HD3/ENOB collapse
 //   3. `tran_sized` : properly decoupled VREF -> full ENOB/SFDR recovery
 // Plus short 4-cycle continuous captures (`tran_wf_small`, `tran_wf_sized`) to
-// measure exact peak VREF droop [mV] and bit-end reference settling error [LSB].
+// measure peak VREF droop [mV] and the error halfway through the hold phase [LSB].
 //
 // DUT interface contract (10-bit SAR ADC with explicit VREF pin):
 //   subckt dut_sar_adc_vref VIP VIN CLKS \

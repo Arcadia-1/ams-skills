@@ -1,0 +1,19 @@
+// Example circuit: behavioral 1.005 GHz fractional-N PLL (50 MHz x (20 + 13/128), f_u = 1 MHz).
+// Set mismatch=0.05 on XCP to see noise folding. Replace blocks, or all of it, with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_pfd.va"
+ahdl_include "../../va/va_cp.va"
+ahdl_include "../../va/va_vco.va"
+ahdl_include "../../va/va_mmd_mash111.va"
+
+subckt dut_frac_n_pll FREF OUTP OUTN VCTRL VDD VSS
+    XPFD (FREF FDIV UP DN) va_pfd
+    XCP  (UP DN VCP VDD VSS) va_cp i_cp=100u mismatch=0
+    R1   (VCP   N1)  resistor  r=6.8k
+    C1   (N1    VSS) capacitor c=87p
+    C2   (VCP   VSS) capacitor c=6.8p
+    R3   (VCP VCTRL) resistor  r=10k
+    C3   (VCTRL VSS) capacitor c=1.5p
+    XVCO (VCTRL OUTP OUTN) va_vco f0=1.0G kvco=200M
+    XDIV (OUTP FDIV MOD) va_mmd_mash111 n_int=20 k_frac=13 m_bits=7
+ends dut_frac_n_pll

@@ -1,35 +1,20 @@
-# Process-Independent Frequency Divider & MMD Testbench Suite (Spectre)
+# Divider decks
 
-Standalone Spectre testbenches for verifying Integer-N dividers, Fractional-N MASH 1-1-1 Multi-Modulus Dividers (MMD), and high-speed prescaler/divider maximum toggle frequency (`f_max`) and cycle-slip signoff.
+Check a divider cycle by cycle. The example is a transistor TSPC divide-by-4 and a behavioral MASH 1-1-1 divider.
 
-## Files
-
-| File | Analysis | Key Metrics |
+| Deck | Measures | `analyze_divider.py` mode |
 |---|---|---|
-| `tb_div_func_mmd.scs` | Long transient (~300 divided output cycles at `f_in = 1 GHz`) | Long-term mean ratio `n_avg`, instantaneous modulus bounds `[n_min_inst, n_max_inst]`, `ratio_err_ppm` |
-| `tb_div_max_toggle.scs` | 4-frequency `alter` stress sweep (`1.5 / 3.0 / 4.5 / 6.0 GHz`) into `c_load = 50 fF` | Per-frequency edge counts, `n_meas`, `cycle_slip` flag, `f_max_pass_ghz`, `duty_pct`, 20%–80% `tr_20_80_ps` / `tf_80_20_ps` |
-| `analyze_divider.py` | Standalone PSF ASCII analyzer (`func` and `toggle` modes; legacy bare `<psf_dir>` aliases `func`) | JSON summary |
-
-## DUT Interface Contract
-
-Provide `models_corner.scs` (your PDK or repo-root `common/models_generic_bsim4.scs`) and `dut_subckt.scs`:
+| `tb_div_max_toggle.scs` | Wrong cycles, duty and edges at 1.5 to 6 GHz | `toggle --n-target 4` |
+| `tb_div_func_mmd.scs` | Average and per-cycle ratio at 1 GHz | `func --n-expected 20.1015625` |
 
 ```spectre
 subckt dut_divider CLK_IN CLK_OUT VDD VSS
-    // instantiate your transistor divider/MMD or behavioral wrapper
-ends dut_divider
+subckt dut_mmd CLK_IN CLK_OUT VDD VSS  // functional deck; integer or fractional
 ```
 
-### Reference DUT Wrappers for `tb_div_max_toggle.scs`
+```bash
+python3 common/run_deck.py skills/pll/assets/tb/divider/tb_div_max_toggle.scs
+python3 skills/pll/assets/tb/divider/analyze_divider.py toggle WORK/decks/tb_div_max_toggle/assets/tb/divider/raw --n-target 4
+```
 
-- **Behavioral Finite-BW Wrapper (`va_div_int.va`):** Insert an input RC pole (`R_BW`, `C_BW`) ahead of `va_div_int` and a finite output driver resistance (`R_O`) to model front-end bandwidth roll-off and `50 fF` load slewing:
-  ```spectre
-  ahdl_include "../../va/va_div_int.va"
-  subckt dut_divider CLK_IN CLK_OUT VDD VSS
-      R_BW (CLK_IN CLK_F)   resistor  r=1k
-      C_BW (CLK_F  VSS)     capacitor c=35f
-      IDIV (CLK_F  CLK_RAW) va_div_int n_div=4 vdd=0.9 vth=0.45 td=25p tr=15p
-      R_O  (CLK_RAW CLK_OUT) resistor r=150
-  ends dut_divider
-  ```
-- **Transistor 9T TSPC $\div 4$ Divider (`common/models_generic_bsim4.scs`):** Cascade two 9-transistor positive-edge TSPC $\div 2$ cells (`D` tied directly to `QB`) followed by a two-stage CMOS output buffer (with realistic drain/source diffusion `ad/as/pd/ps` so high-speed stress cleanly exposes physical cycle slip / division collapse above `f_max`).
+Example: no wrong cycle at any of the four frequencies, so 6 GHz is a lower bound for the maximum.

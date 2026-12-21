@@ -2,8 +2,8 @@
 """Analyze Spectre PSF ASCII outputs from SerDes Slicer & DFE testbenches.
 
 Usage:
-  python analyze_slicer_dfe.py vtf <psf_dir>
-  python analyze_slicer_dfe.py noise_tran <psf_dir> [--vid-in 1.5e-3] [--vos 0.0]
+  python analyze_slicer_dfe.py vtf <psf_dir> [--strobe-frac 0.80]
+  python analyze_slicer_dfe.py noise_tran <psf_dir> [--vid-in 0.3e-3]
   python analyze_slicer_dfe.py dfe_eye <psf_dir> [--ui 100e-12] [--t-skip 2e-9]
   python analyze_slicer_dfe.py clk2q_sh <psf_dir> [--vdd 1.0] [--tclk 400e-12]
   python analyze_slicer_dfe.py kickback <psf_dir> [--f-clk 5e9] [--vdd 1.0] [--v-in-dc 10e-3]
@@ -27,23 +27,28 @@ COMMON_DIR = next(
 )
 if str(COMMON_DIR) not in sys.path:
     sys.path.insert(0, str(COMMON_DIR))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+
 
 from psf_utils import (
     crossings,
-    eye_diagram_metrics,
     extract_uniform_strobe,
     find_single,
     parse_psf_ascii,
 )
 
+from link_checks import ber_upper_bound, count_errors, sent_symbols, symbol_eye
 
-def analyze_vtf(psf_dir: Path) -> dict[str, float]:
+
+def analyze_vtf(psf_dir: Path, *, strobe_frac: float) -> dict[str, float]:
     f = find_single(psf_dir, ["*.tran", "tran.tran*"])
     d = parse_psf_ascii(f)
     t, inp, inn, dp, dn = extract_uniform_strobe(
         d["time"], d["INP"], d["INN"], d["DOUTP"], d["DOUTN"]
     )
-    vin = inp - inn
+    # The decision used the input at the clock edge, `strobe_frac` cycles before the strobe.
+    # Without this shift the moving ramp shows up as false hysteresis.
+    vin = np.interp(t - strobe_frac * float(np.median(np.diff(t))), t, inp - inn)
     vout = dp - dn
 
     # Split at triangle peak (ascending half vs. descending half)
@@ -67,41 +72,33 @@ def analyze_vtf(psf_dir: Path) -> dict[str, float]:
         "v_th_dn_mv": v_dn * 1e3,
         "offset_mv": 0.5 * (v_up + v_dn) * 1e3,
         "hysteresis_mv": (v_up - v_dn) * 1e3,
+        "resolution_mv": float(np.median(np.abs(np.diff(vin)))) * 1e3,
         "out_swing_diff_mv": float((np.max(vout) - np.min(vout)) * 1e3),
     }
 
 
-def analyze_dfe_eye(psf_dir: Path, *, ui: float, t_skip: float) -> dict[str, object]:
-    f = find_single(psf_dir, ["*.tran", "tran.tran*"])
-    d = parse_psf_ascii(f)
+def analyze_dfe_eye(psf_dir: Path, *, ui: float, t_skip: float, vdd: float) -> dict[str, object]:
+    d = parse_psf_ascii(find_single(psf_dir, ["*.tran", "tran.tran*"]))
     t = d["time"]
-    v_before = d["CH_INP"] - d["CH_INN"]
-    v_after = d["SUMP"] - d["SUMN"]
-    v_dout = d["DOUTP"] - d["DOUTN"]
-    bit_tx = d["BIT_TX"]
+    sym = sent_symbols(t, d["BIT_TX"], ui_s=ui)
+    edges = np.asarray(crossings(t, d["CLK_RX"], 0.5 * vdd, direction="rising"))
+    clk_ph = float(np.median(edges / ui % 1.0))
 
-    # Sample TX and RX bits once per UI after t_skip and find best integer-UI latency alignment
-    t_samp = np.arange(t_skip + 0.5 * ui, float(t[-1]) - 0.5 * ui, ui)
-    tx_bits = (np.interp(t_samp, t, bit_tx) >= 0.5).astype(int)
-    rx_bits = (np.interp(t_samp + 0.45 * ui, t, v_dout) >= 0.0).astype(int)
+    # Decisions are read half a UI after each sampling edge
+    ks = np.arange(int(math.ceil(t_skip / ui)), int(t[-1] / ui) - 2)
+    rx = (np.interp((ks + clk_ph + 0.5) * ui, t, d["DOUTP"] - d["DOUTN"]) >= 0.0).astype(int)
+    lag, bits, errors = count_errors(sym[ks], rx, max_lag=8)
 
-    best_err = len(tx_bits)
-    best_lag = 0
-    for lag in range(0, 6):
-        if len(tx_bits) - lag < 20:
-            continue
-        errs = int(np.sum(rx_bits[lag:] != tx_bits[: len(tx_bits) - lag]))
-        if errs < best_err:
-            best_err = errs
-            best_lag = lag
+    def eye(v: np.ndarray) -> dict[str, object]:
+        return symbol_eye(t, v, sym, ui_s=ui, t_skip=t_skip, max_latency_ui=8, clk_phase_ui=clk_ph)
 
-    n_checked = max(len(tx_bits) - best_lag, 1)
     return {
-        "before_dfe_eye": eye_diagram_metrics(t, v_before, ui_s=ui, t_skip=t_skip),
-        "after_dfe_eye": eye_diagram_metrics(t, v_after, ui_s=ui, t_skip=t_skip),
-        "bit_latency_ui": int(best_lag),
-        "bits_checked": int(n_checked),
-        "bit_errors": int(best_err),
+        "before_dfe_eye": eye(d["CH_INP"] - d["CH_INN"]),
+        "after_dfe_eye": eye(d["SUMP"] - d["SUMN"]),
+        "bit_latency_ui": lag,
+        "bits_checked": bits,
+        "bit_errors": errors,
+        "ber_upper_95pct": ber_upper_bound(errors, bits),
     }
 
 
@@ -118,32 +115,37 @@ def _norm_ppf(p: float) -> float:
     return 0.5 * (lo + hi)
 
 
-def analyze_noise_tran(psf_dir: Path, *, vid_in: float, vos: float) -> dict[str, float]:
-    f = find_single(psf_dir, ["*.tran", "tran.tran*"])
-    d = parse_psf_ascii(f)
-    _, dp, dn = extract_uniform_strobe(d["time"], d["DOUTP"], d["DOUTN"])
-    vout = dp - dn
-    # Drop initial startup sample if any
-    if len(vout) > 10:
-        vout = vout[1:]
-    n_tot = len(vout)
-    n_ones = int(np.sum(vout > 0.0))
-    p_one = n_ones / max(n_tot, 1)
-    # Clamp slightly away from 0/1 to keep probit finite
-    p_clamped = min(max(p_one, 0.5 / max(n_tot, 1)), 1.0 - 0.5 / max(n_tot, 1))
-    z = _norm_ppf(p_clamped)
-    sigma_n = abs(vid_in - vos) / abs(z) if abs(z) > 1e-6 else float("nan")
-    # Q = 7.0345 for BER = 1e-12 (single-sided Gaussian tail)
-    sens_1e12 = 7.0345 * sigma_n if math.isfinite(sigma_n) else float("nan")
-    return {
-        "n_cycles": float(n_tot),
-        "n_ones": float(n_ones),
-        "p_one": float(p_one),
-        "z_probit": float(z),
+def analyze_noise_tran(psf_dir: Path, *, vid_in: float) -> dict[str, object]:
+    """Offset and noise from the fractions of ones at +vid_in and -vid_in."""
+    z: list[float] = []
+    p_one: list[float] = []
+    n_tot = 0
+    for name in ("tran_pos*.tran", "tran_neg*.tran"):
+        d = parse_psf_ascii(find_single(psf_dir, [name]))
+        _, dp, dn = extract_uniform_strobe(d["time"], d["DOUTP"], d["DOUTN"])
+        ones = (dp - dn)[1:] > 0.0  # the first strobe precedes a full cycle
+        n_tot = len(ones)
+        p_one.append(float(np.mean(ones)))
+        z.append(_norm_ppf(min(max(p_one[-1], 0.5 / n_tot), 1.0 - 0.5 / n_tot)))
+
+    valid = all(0.05 <= p <= 0.95 for p in p_one) and z[0] > z[1]
+    res: dict[str, object] = {
+        "n_cycles": n_tot,
         "vid_in_mv": vid_in * 1e3,
-        "sigma_n_mvrms": sigma_n * 1e3,
-        "ber_1e12_half_eye_mv": sens_1e12 * 1e3,
+        "p_one_pos": p_one[0],
+        "p_one_neg": p_one[1],
+        # Outside 0.05..0.95 the probit is set by a few decisions, so no sigma is given
+        "valid": bool(valid),
     }
+    if valid:
+        dz = z[0] - z[1]
+        sigma = 2.0 * vid_in / dz
+        var_z = [p * (1.0 - p) / n_tot * 2.0 * math.pi * math.exp(q * q) for p, q in zip(p_one, z)]
+        res["sigma_n_mvrms"] = sigma * 1e3
+        res["sigma_n_std_err_pct"] = 100.0 * math.sqrt(sum(var_z)) / dz
+        res["vos_mv"] = -0.5 * sigma * (z[0] + z[1]) * 1e3
+        res["ber_1e12_half_eye_mv"] = 7.0345 * sigma * 1e3
+    return res
 
 
 def _first_rising_after(
@@ -246,23 +248,19 @@ def analyze_clk2q_sh(psf_dir: Path, *, vdd: float, tclk: float) -> dict[str, obj
     su_nom = float(su_rows[0]["clk2q_ps"]) if (su_rows and su_rows[0]["clk2q_ps"] is not None) else float("nan")
     hd_nom = float(hd_rows[0]["clk2q_ps"]) if (hd_rows and hd_rows[0]["clk2q_ps"] is not None) else float("nan")
 
-    su_pass = [float(r["lead_ps"]) for r in su_rows if r["pass"]]
-    su_10 = [
-        float(r["lead_ps"])
-        for r in su_rows
-        if r["pass"] and r["clk2q_ps"] is not None and math.isfinite(su_nom) and float(r["clk2q_ps"]) <= 1.15 * su_nom
-    ]
-    hd_pass = [float(r["hold_ps"]) for r in hd_rows if r["pass"]]
-    hd_10 = [
-        float(r["hold_ps"])
-        for r in hd_rows
-        if r["pass"] and r["clk2q_ps"] is not None and math.isfinite(hd_nom) and float(r["clk2q_ps"]) <= 1.15 * hd_nom
-    ]
+    def limit(rows: list[dict[str, object]], key: str, nominal: float) -> float:
+        """Smallest margin of the unbroken run of good points that starts at the largest margin."""
+        last = float("nan")
+        for r in rows:
+            if not r["pass"] or not float(r["clk2q_ps"]) <= nominal:
+                break
+            last = float(r[key])
+        return last
 
-    t_setup_min = min(su_pass) if su_pass else float("nan")
-    t_hold_min = min(hd_pass) if hd_pass else float("nan")
-    t_setup_15pct = min(su_10) if su_10 else t_setup_min
-    t_hold_15pct = min(hd_10) if hd_10 else t_hold_min
+    t_setup_min = limit(su_rows, "lead_ps", float("inf"))
+    t_hold_min = limit(hd_rows, "hold_ps", float("inf"))
+    t_setup_15pct = limit(su_rows, "lead_ps", 1.15 * su_nom)
+    t_hold_15pct = limit(hd_rows, "hold_ps", 1.15 * hd_nom)
 
     return {
         "n_overdrive_resolved": sum(1 for r in od_points if r["resolved"]),
@@ -271,6 +269,7 @@ def analyze_clk2q_sh(psf_dir: Path, *, vdd: float, tclk: float) -> dict[str, obj
         "clk2q_0p5mv_ps": od_points[-1]["clk2q_ps"] if od_points else None,
         "tau_regen_ps": tau_regen_ps,
         "tau_regen_r2": r2_fit,
+        "sh_step_ps": 3.0,
         "t_setup_min_pass_ps": t_setup_min,
         "t_setup_15pct_ps": t_setup_15pct,
         "t_hold_min_pass_ps": t_hold_min,
@@ -384,16 +383,17 @@ def main(argv: list[str] | None = None) -> int:
 
     p_vtf = sub.add_parser("vtf")
     p_vtf.add_argument("psf_dir", type=Path)
+    p_vtf.add_argument("--strobe-frac", type=float, default=0.80)
 
     p_nt = sub.add_parser("noise_tran")
     p_nt.add_argument("psf_dir", type=Path)
-    p_nt.add_argument("--vid-in", type=float, default=1.5e-3)
-    p_nt.add_argument("--vos", type=float, default=0.0)
+    p_nt.add_argument("--vid-in", type=float, default=0.3e-3)
 
     p_dfe = sub.add_parser("dfe_eye")
     p_dfe.add_argument("psf_dir", type=Path)
     p_dfe.add_argument("--ui", type=float, default=100e-12)
     p_dfe.add_argument("--t-skip", type=float, default=2.0e-9)
+    p_dfe.add_argument("--vdd", type=float, default=1.0)
 
     p_c2q = sub.add_parser("clk2q_sh")
     p_c2q.add_argument("psf_dir", type=Path)
@@ -408,11 +408,11 @@ def main(argv: list[str] | None = None) -> int:
 
     args = ap.parse_args(argv)
     if args.mode == "vtf":
-        res: object = analyze_vtf(args.psf_dir)
+        res: object = analyze_vtf(args.psf_dir, strobe_frac=args.strobe_frac)
     elif args.mode == "noise_tran":
-        res = analyze_noise_tran(args.psf_dir, vid_in=args.vid_in, vos=args.vos)
+        res = analyze_noise_tran(args.psf_dir, vid_in=args.vid_in)
     elif args.mode == "dfe_eye":
-        res = analyze_dfe_eye(args.psf_dir, ui=args.ui, t_skip=args.t_skip)
+        res = analyze_dfe_eye(args.psf_dir, ui=args.ui, t_skip=args.t_skip, vdd=args.vdd)
     elif args.mode == "clk2q_sh":
         res = analyze_clk2q_sh(args.psf_dir, vdd=args.vdd, tclk=args.tclk)
     else:

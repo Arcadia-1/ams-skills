@@ -91,7 +91,7 @@ analog begin
     I(n_dm_p, VSS) <+ (V(n_dm_p, VSS) - i_dm_raw) + c_p2_dm * ddt(V(n_dm_p, VSS));
     v_dm_filt = V(n_dm_p, VSS);
 
-    // CMFB error sensing via breakable VCM_FB (allows Tian balun CM stb probing!)
+    // CMFB error sensing via breakable VCM_FB (allows Tian balun CM stb probing)
     // Includes realistic input-CM and supply-to-output-CM feedthrough terms.
     vocm_meas  = V(VCM_FB);
     vcm_in_err = 0.5 * (V(VIP) + V(VIN)) - V(VOCM);

@@ -45,13 +45,6 @@
    setx PATH "%PATH%;C:\tools" /M
    ```
 
-   - Download "Build Tools for Visual Studio" from:
-     https://visualstudio.microsoft.com/visual-cpp-build-tools/
-   - Run the installer
-   - Select the **"Desktop development with C++"** workload
-   - Click Install (this downloads ~2 GB)
-   - You do NOT need the full Visual Studio IDE
-
 4. **Running OpenVAF on Windows:**
    The MSVC linker is NOT added to the global PATH by default. You must load the
    MSVC environment before running OpenVAF. Use this pattern:
@@ -107,8 +100,7 @@ For most users, the original v23.5.0 binary is fine.
 
 ### Minimum Version
 
-**ngspice 39** is the minimum for OSDI support. Current stable is **45.2** (as of
-early 2026). Always use the latest stable release.
+**ngspice 39** is the minimum for OSDI support. Use a current release.
 
 ### Windows
 

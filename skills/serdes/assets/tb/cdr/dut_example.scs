@@ -1,0 +1,17 @@
+// Example circuit: the bundled behavioral models. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_bbpd_serdes.va"
+ahdl_include "../../va/va_cdr_loop.va"
+ahdl_include "../../va/va_phase_interp.va"
+
+subckt dut_bbpd INP INN CLKP CLKN VDD VSS UP DN DOUT
+    XPD (INP INN CLKP CLKN VDD VSS UP DN DOUT) va_bbpd_serdes
+ends dut_bbpd
+
+subckt dut_cdr_loop UP DN CLK VDD VSS VCODE FREQ_MON
+    XLF (UP DN CLK VDD VSS VCODE FREQ_MON) va_cdr_loop
+ends dut_cdr_loop
+
+subckt dut_pi CKI_P CKI_N CKQ_P CKQ_N VCODE VDD VSS CLKP CLKN
+    XPI (CKI_P CKI_N CKQ_P CKQ_N VCODE VDD VSS CLKP CLKN) va_phase_interp
+ends dut_pi

@@ -1,0 +1,14 @@
+// Example circuit: behavioral 1 GHz TDC-based ADPLL (50 MHz x 20, f_u = 1 MHz).
+// For fractional-N use va_mmd_mash111 as the divider; for a bang-bang loop use va_bbpd as the TDC.
+simulator lang=spectre
+ahdl_include "../../va/va_tdc.va"
+ahdl_include "../../va/va_dlf_pi.va"
+ahdl_include "../../va/va_dco.va"
+ahdl_include "../../va/va_div_int.va"
+
+subckt dut_adpll FREF OUTP OUTN FTW TDC_OUT VDD VSS
+    XTDC (FREF FDIV TDC_OUT) va_tdc t_res=10p max_code=1023
+    XDLF (FREF TDC_OUT FTW) va_dlf_pi alpha=0.126 beta=0.0032 ftw0=512 ftw_init_err=-40
+    XDCO (FTW OUTP OUTN) va_dco f0=1.0G k_dco=500k ftw0=512
+    XDIV (OUTP FDIV) va_div_int n_div=20
+ends dut_adpll

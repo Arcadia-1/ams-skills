@@ -1,8 +1,11 @@
 // =============================================================================
 // Process-Independent ADPLL DCO Testbench — FTW Tuning & K_DCO Monotonicity
 // =============================================================================
-// Steps the digital tuning word FTW across 9 integer points and monitors
-// settled oscillation frequency via `va_phase_err_mon.va`.
+// Steps the digital tuning word FTW and monitors the settled oscillation
+// frequency via `va_phase_err_mon.va`:
+//   - `tran_coarse`: 9 points, 8 LSB apart, for range and K_DCO
+//   - `tran_carry`: 9 points, 1 LSB apart, across the mid-scale carry (511 to 512),
+//     where a binary bank is most likely to lose monotonicity
 //
 // DUT interface contract (5-pin DCO):
 //   subckt dut_dco FTW OUTP OUTN VDD VSS
@@ -47,7 +50,12 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-tran tran stop=t_stop errpreset=moderate \
+tran_coarse tran stop=t_stop errpreset=moderate \
+    strobeperiod=t_dwell strobedelay=0.9*t_dwell strobeoutput=strobeonly
+
+alt_start alter param=ftw_start value=508
+alt_step  alter param=ftw_step  value=1
+tran_carry tran stop=t_stop errpreset=moderate \
     strobeperiod=t_dwell strobedelay=0.9*t_dwell strobeoutput=strobeonly
 
 save FTW F_INST T_PER

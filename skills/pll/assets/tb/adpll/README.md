@@ -1,17 +1,18 @@
-# Process-Independent ADPLL Testbench (Spectre)
+# All-digital PLL deck
 
-Standalone Spectre testbench and analyzer for closed-loop All-Digital PLL verification — supporting Integer-N TDC-ADPLL, Fractional-N TDC-ADPLL (with `va_mmd_mash111.va`), and Bang-Bang ADPLL (with `va_bbpd.va`).
+Verify a TDC-based or bang-bang loop, integer-N or fractional-N.
 
-## Files
-
-- **`tb_adpll_lock.scs`** — Closed-loop ADPLL transient lock deck monitoring `FTW`, `TDC_OUT`, `F_INST`, and `OUTP`.
-- **`analyze_adpll.py`** — Extracts exact cycle-counted locked frequency, ppm error, 0.2% settling time, steady-state `FTW` mean & peak-to-peak wander (limit-cycle check), `TDC_OUT` RMS, and period jitter.
-
-## DUT Interface Contract
+| Deck | Measures | Analyzer |
+|---|---|---|
+| `tb_adpll_lock.scs` | Lock, settling, tuning-word wander | `analyze_adpll.py` |
 
 ```spectre
-subckt dut_adpll FREF OUTP OUTN FTW TDC_OUT VDD VSS
-    // Phase 1: va_tdc (or va_bbpd) + va_dlf_pi + va_dco + va_div_int (or va_mmd_mash111)
-    // Phase 3/4: swap TDC, DCO, divider, or digital filter to transistor/synthesized blocks
-ends dut_adpll
+subckt dut_adpll FREF OUTP OUTN FTW TDC_OUT VDD VSS  // FTW and TDC_OUT carry the code as a voltage
 ```
+
+```bash
+python3 common/run_deck.py skills/pll/assets/tb/adpll/tb_adpll_lock.scs
+python3 skills/pll/assets/tb/adpll/analyze_adpll.py WORK/decks/tb_adpll_lock/assets/tb/adpll/raw
+```
+
+Example: settles to 0.2% in 1.0 us, 6 ppm mean error, 0.7 LSB tuning-word wander.

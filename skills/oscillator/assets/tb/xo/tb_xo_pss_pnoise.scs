@@ -4,11 +4,11 @@
 // Runs true autonomous Harmonic-Balance PSS (`flexbalance=yes oscic=lin`) +
 // relative single-sideband PM PNOISE on the FULL unscaled high-Q BVD quartz
 // resonator (q_scale=1, Q ~ 27,600) — never Q-scale during phase-noise
-// verification because Leeson L(df) scales as 1/Q^2!
+// verification because Leeson L(df) scales as 1/Q^2.
 //
 // `flexbalance=yes` with `oscic=lin` locks directly onto the high-Q crystal
 // limit cycle in ~1-2 seconds without long transient `tstab` settling or
-// DC inductor `ic` blowup. Run with Spectre `+aps`.
+// DC inductor `ic` blowup. Needs a Spectre X preset or `+aps`.
 //
 // DUT interface contract (4-pin Pierce sustaining amplifier w/ DC feedback):
 //   subckt dut_xo_amp XI XO VDD VSS
@@ -41,7 +41,7 @@ RS  (XO XO_P)       resistor  r=r_series
 CL1 (XI   VSS)      capacitor c=c_l1
 CL2 (XO_P VSS)      capacitor c=c_l2
 
-// Full unscaled high-Q BVD quartz resonator (no Q-scaling!)
+// Full unscaled high-Q BVD quartz resonator (no Q-scaling)
 C0 (XI   XO_P) capacitor c=c0_xtal
 RM (XI   M1)   resistor  r=r_m
 LM (M1   M2)   inductor  l=l_m

@@ -1,23 +1,20 @@
-# Process-Independent ADPLL TDC & DCO Testbench Suite (Spectre)
+# TDC and DCO decks
 
-Standalone Spectre decks and analyzer for characterizing ADPLL Time-to-Digital Converters (TDC) and Digitally Controlled Oscillators (DCO).
+Characterize the converter and oscillator of an all-digital PLL.
 
-## Files
-
-| File | Purpose | Key Metrics |
+| Deck | Measures | `analyze_tdc_dco.py` mode |
 |---|---|---|
-| `tb_tdc_transfer.scs` | Detuned beat-sweep across `[-400 ps, +400 ps]` in `10 ps` steps | `t_res_meas_ps`, `offset_ps`, `dnl_abs_max_lsb`, `inl_abs_max_lsb`, `monotonic` |
-| `tb_dco_tuning.scs` | 9-point `FTW` staircase + `va_phase_err_mon.va` | `f_min_mhz`, `f_max_mhz`, `k_dco_avg/min/max_khz_per_lsb`, `monotonic` |
-| `analyze_tdc_dco.py` | Standalone PSF ASCII analyzer (`tdc` and `dco` modes) | JSON summary |
-
-## DUT Interface Contracts
+| `tb_tdc_transfer.scs` | Resolution, offset, DNL and INL in 1 ps steps | `tdc` |
+| `tb_dco_tuning.scs` | Gain, and single-LSB steps across the mid-scale carry | `dco` |
 
 ```spectre
-subckt dut_tdc FREF FDIV TDC_OUT VDD VSS
-    // instantiate your TDC (or wrap ../../va/va_tdc.va)
-ends dut_tdc
-
+subckt dut_tdc FREF FDIV TDC_OUT VDD VSS  // TDC_OUT carries the code as a voltage
 subckt dut_dco FTW OUTP OUTN VDD VSS
-    // instantiate your DCO (or wrap ../../va/va_dco.va)
-ends dut_dco
 ```
+
+```bash
+python3 common/run_deck.py skills/pll/assets/tb/tdc_dco/tb_tdc_transfer.scs
+python3 skills/pll/assets/tb/tdc_dco/analyze_tdc_dco.py tdc WORK/decks/tb_tdc_transfer/assets/tb/tdc_dco/raw
+```
+
+Example: 9.94 ps per code, DNL 0.09 LSB, INL 0.12 LSB, with 0.1 LSB resolution.

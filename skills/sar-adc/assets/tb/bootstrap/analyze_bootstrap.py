@@ -36,16 +36,17 @@ def analyze_ron(psf_dir: Path, *, vds_probe: float, vdd: float) -> dict[str, flo
     d = parse_psf_ascii(f)
     _, vin, i_probe = extract_uniform_strobe(d["time"], d["VIN"], d["VPROBE:p"])
     i_sw = -i_probe
-    # Evaluate across interior operating range [0.05*vdd, 0.95*vdd]
-    mask = (vin >= 0.05 * vdd) & (vin <= 0.95 * vdd) & (np.abs(i_sw) > 1e-12)
+    # Evaluate across [0.05*vdd, 0.95*vdd]. A switch that turns off inside this range must
+    # raise ron_max, so no point is dropped; the current floor only avoids division by zero.
+    mask = (vin >= 0.05 * vdd) & (vin <= 0.95 * vdd)
     if not np.any(mask):
-        raise RuntimeError("No valid switch-on current samples found in [0.05*vdd, 0.95*vdd]")
-    ron = vds_probe / np.abs(i_sw[mask])
+        raise RuntimeError("No strobed points found in [0.05*vdd, 0.95*vdd]")
+    ron = vds_probe / np.maximum(i_sw[mask], 1e-15)
     ron_min = float(np.min(ron))
     ron_max = float(np.max(ron))
     ron_med = float(np.median(ron))
     return {
-        "n_valid_pts": float(np.sum(mask)),
+        "n_pts": float(np.sum(mask)),
         "ron_min_ohm": ron_min,
         "ron_median_ohm": ron_med,
         "ron_max_ohm": ron_max,

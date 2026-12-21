@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / 'output' / 'noise_gen'
+OUT = Path(__file__).resolve().parents[3] / 'output' / 'noise_gen'
 
 _VIN_NOMINAL = 1.0
 _SIGMA = 0.1

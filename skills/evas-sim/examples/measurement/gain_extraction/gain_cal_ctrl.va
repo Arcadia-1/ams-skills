@@ -87,12 +87,8 @@ analog begin
     end
 
     // Drive CTRL[7:0]
-    for (k = 0; k < 8; k = k + 1) begin
-        if ((ctrl_code >> k) & 1)
-            V(CTRL[k]) <+ transition(vdd, 0);
-        else
-            V(CTRL[k]) <+ transition(0.0, 0);
-    end
+    for (k = 0; k < 8; k = k + 1)
+        V(CTRL[k]) <+ transition(((ctrl_code >> k) & 1) ? vdd : 0.0, 0);
 end
 
 endmodule

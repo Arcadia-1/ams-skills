@@ -14,6 +14,9 @@
 // Ultra-low-frequency DC servo loops (R_servo=1 Gohm, C_servo=1 F ->
 // f_servo = 0.16 nHz) remain strictly open-loop for f >= 1 Hz, working
 // accurately from 1 Hz to 1 GHz even for > 100 dB high-gain opamps.
+// The noise replica I_DM instead uses a buffered, noiseless 10 Mohm path
+// (f_servo = 16 nHz): gate leakage of tens of pA would drop tens of mV across
+// 1 Gohm, shift the bias and add shot noise.
 //
 // DUT interface contract:
 //   subckt dut_ota VIP VIN VOUT VDD VSS
@@ -31,6 +34,7 @@ parameters \
     cload=2p \
     rload=1M \
     r_bridge=100k \
+    rdc_noise=10M \
     temp_c=27
 
 VVCM_REF (VCM_REF 0) vsource dc=vcm type=dc
@@ -39,7 +43,8 @@ VVCM_REF (VCM_REF 0) vsource dc=vcm type=dc
 VSUP_DM (VDD_DM 0) vsource dc=vdd type=dc
 VGND_DM (VSS_DM 0) vsource dc=0   type=dc
 VIN_DM  (VIP_DM 0) vsource dc=vcm mag=1 type=dc
-RS_DM   (VOUT_DM VIN_DM_N) resistor  r=1G
+ESRV_DM (N_SRV_DM 0 VOUT_DM 0) vcvs gain=1.0
+RS_DM   (N_SRV_DM VIN_DM_N) resistor r=rdc_noise isnoisy=no
 CS_DM   (VIN_DM_N 0)       capacitor c=1.0
 I_DM    (VIP_DM VIN_DM_N VOUT_DM VDD_DM VSS_DM) dut_ota
 CL_DM   (VOUT_DM VSS_DM)   capacitor c=cload

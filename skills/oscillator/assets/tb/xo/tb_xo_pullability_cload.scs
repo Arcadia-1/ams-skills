@@ -4,12 +4,13 @@
 // Sweeps the on-chip symmetric load-capacitor trim bank (CL1 = CL2 = c_load)
 // across 5 trim codes via `alter` on the FULL unscaled BVD crystal (q_scale=1).
 //
-// Inserts a 1 V AC voltage source `VTEST` in series with the motional arm
-// (zero DC impact because Cm blocks DC), measuring exact closed-loop impedance:
-//   Z_loop(f) = -V_test / I(VTEST:p) = Z_m(f) + Z_in(f)
-// The zero-crossing Im{Z_loop(f_osc)} = 0 gives exact oscillation frequency
-// to < 0.01 ppm AND extracts per-code negative resistance R_neg and startup
-// margin |R_neg| / R_m simultaneously (checking worst-case margin at max CL!).
+// Two analyses per code:
+//   - `ac`: a 1 V AC source VTEST in series with the motional arm (no DC effect,
+//     since Cm blocks DC) gives Z_loop(f) = -1 / I(VTEST:p) = Z_m(f) + Z_in(f), hence
+//     the startup margin |R_neg| / R_m at the small-signal bias point.
+//   - `pss`: autonomous harmonic balance gives the steady-state frequency.
+// Take the pull from `pss`. The zero of Im{Z_loop} uses the startup gm, which
+// compression later reduces until |R_neg| = R_m, so it overstates the pull.
 //
 // DUT interface contract (4-pin Pierce sustaining amplifier w/ DC feedback):
 //   subckt dut_xo_amp XI XO VDD VSS
@@ -32,6 +33,8 @@ parameters \
     f_sweep_start=23.995M \
     f_sweep_stop=24.020M \
     n_pts=1001 \
+    f_est=24.0075M \
+    harms=15 \
     temp_c=27
 
 VSUP (VDD 0) vsource dc=vdd type=dc
@@ -55,18 +58,23 @@ simulatorOptions options psfversion="1.4.0" \
 
 // 5-code load-capacitor trim bank sweep: c_load = {10p, 13p, 16p, 19p, 22p}
 ac_c0 ac start=f_sweep_start stop=f_sweep_stop lin=n_pts
+pss_c0 (XO 0) pss fund=f_est harms=harms errpreset=conservative flexbalance=yes oscic=lin
 
 alt_c1 alter param=c_load value=13p
 ac_c1  ac start=f_sweep_start stop=f_sweep_stop lin=n_pts
+pss_c1 (XO 0) pss fund=f_est harms=harms errpreset=conservative flexbalance=yes oscic=lin
 
 alt_c2 alter param=c_load value=16p
 ac_c2  ac start=f_sweep_start stop=f_sweep_stop lin=n_pts
+pss_c2 (XO 0) pss fund=f_est harms=harms errpreset=conservative flexbalance=yes oscic=lin
 
 alt_c3 alter param=c_load value=19p
 ac_c3  ac start=f_sweep_start stop=f_sweep_stop lin=n_pts
+pss_c3 (XO 0) pss fund=f_est harms=harms errpreset=conservative flexbalance=yes oscic=lin
 
 alt_c4 alter param=c_load value=22p
 ac_c4  ac start=f_sweep_start stop=f_sweep_stop lin=n_pts
+pss_c4 (XO 0) pss fund=f_est harms=harms errpreset=conservative flexbalance=yes oscic=lin
 
 save XI XO_P VTEST:p VSUP:p
 saveOptions options save=selected

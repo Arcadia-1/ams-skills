@@ -1,9 +1,10 @@
 // =============================================================================
-// Process-Independent SerDes CTLE / VGA TB — Differential AC Peaking & Noise
+// Process-Independent SerDes CTLE / VGA TB: Differential AC Peaking & Noise
 // =============================================================================
 // Extracts differential AC transfer function H_diff(f) = (OUTP - OUTN)/(INP - INN)
-// from 1 MHz to 40 GHz (DC gain, peak gain, peaking boost, f_peak, -3 dB BW)
-// and integrated differential output RMS noise from 100 kHz to 20 GHz.
+// from 1 MHz to 100 GHz (DC gain, peak gain, peaking, f_peak, -3 dB bandwidth)
+// and differential output noise integrated from 100 kHz to 1 THz. The band must
+// extend far beyond the last pole: stopping at 20 GHz drops part of the noise.
 //
 // DUT interface contract (8-pin CTLE / VGA):
 //   subckt dut_ctle_vga INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN
@@ -42,7 +43,7 @@ simulatorOptions options psfversion="1.4.0" \
 
 dcOp  dc
 ac    ac start=1M stop=100G dec=40 annotate=status
-noise (OUTP OUTN) noise start=100k stop=20G dec=30 annotate=status
+noise (OUTP OUTN) noise start=100k stop=1T dec=30 annotate=status
 
 save OUTP OUTN INP INN
 saveOptions options save=selected

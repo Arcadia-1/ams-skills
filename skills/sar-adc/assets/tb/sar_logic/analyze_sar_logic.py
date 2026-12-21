@@ -2,9 +2,12 @@
 """Analyze Spectre PSF ASCII results from tb_sar_logic_timing.scs.
 
 Verifies per conversion frame:
-  - Exact N_BITS CMPCK pulses (detects missed bits or post-LSB spurious firing)
+  - Exact N_BITS CMPCK pulses, and none while CLKS is high
   - Total conversion time (CLKS falling -> EOC rising) and slack before next CLKS
   - Decoded code accuracy against the sampled differential input
+
+``all_pass`` also needs the full number of frames. The testbench does not see the
+internal VALID_L and EN nodes, so it reports their race only through its effects.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from psf_utils import crossings, find_single, parse_psf_ascii
 
 
 def analyze_sar_logic(
-    psf_dir: Path, *, vdd: float = 0.9, vref: float = 0.9, n_bits: int = 10
+    psf_dir: Path, *, vdd: float = 0.9, vref: float = 0.9, n_bits: int = 10, n_frames: int = 4
 ) -> dict[str, object]:
     f = find_single(psf_dir, ["*.tran", "tran.tran*"])
     d = parse_psf_ascii(f)
@@ -50,6 +53,8 @@ def analyze_sar_logic(
 
         pulses = [tc for tc in cmpck_rise if t_start < tc < t_end]
         eocs = [te for te in eoc_rise if t_start < te < t_end]
+        t_track_end = next((tf for tf in clks_fall if tf > t_end), float(t[-1]))
+        track_pulses = sum(t_end < tc < t_track_end for tc in cmpck_rise)
         t_conv = (eocs[0] - t_start) if eocs else float("nan")
         slack = (t_end - eocs[0]) if eocs else float("nan")
 
@@ -63,7 +68,7 @@ def analyze_sar_logic(
         measured_code = int(round(float(np.interp(t_read, t, d["CODE"]))))
         code_err = measured_code - expected_code
 
-        frame_ok = (len(pulses) == n_bits) and (len(eocs) == 1) and (abs(code_err) <= 1)
+        frame_ok = (len(pulses) == n_bits) and (len(eocs) == 1) and (track_pulses == 0) and (abs(code_err) <= 1)
         if not frame_ok:
             all_pass = False
 
@@ -72,6 +77,7 @@ def analyze_sar_logic(
                 "frame": idx,
                 "vid_in_mv": round(vid_in * 1e3, 3),
                 "cmpck_pulses": len(pulses),
+                "cmpck_pulses_while_tracking": track_pulses,
                 "eoc_pulses": len(eocs),
                 "t_conv_ns": round(t_conv * 1e9, 4) if np.isfinite(t_conv) else None,
                 "timing_slack_ns": round(slack * 1e9, 4) if np.isfinite(slack) else None,
@@ -82,6 +88,7 @@ def analyze_sar_logic(
             }
         )
 
+    all_pass = all_pass and len(frames) >= n_frames
     return {"n_frames": len(frames), "all_pass": all_pass, "frames": frames}
 
 
@@ -91,8 +98,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--vdd", type=float, default=0.9)
     ap.add_argument("--vref", type=float, default=0.9)
     ap.add_argument("--n-bits", type=int, default=10)
+    ap.add_argument("--n-frames", type=int, default=4, help="Frames the run must contain")
     args = ap.parse_args(argv)
-    res = analyze_sar_logic(args.psf_dir, vdd=args.vdd, vref=args.vref, n_bits=args.n_bits)
+    res = analyze_sar_logic(args.psf_dir, vdd=args.vdd, vref=args.vref, n_bits=args.n_bits, n_frames=args.n_frames)
     print(json.dumps(res, indent=2))
     return 0
 

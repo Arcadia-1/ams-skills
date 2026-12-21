@@ -62,7 +62,7 @@ def analyze_adpll(
         "ftw_steady_mean": float(np.mean(ftw_ss)),
         "ftw_steady_pp_lsb": float(np.max(ftw_ss) - np.min(ftw_ss)),
         "tdc_steady_rms_lsb": float(np.std(tdc_ss)),
-        "period_jitter_ps": per_jit_ps,
+        "det_period_jitter_ps": per_jit_ps,
     }
 
 

@@ -1,10 +1,9 @@
 // =============================================================================
-// Process-Independent SerDes Channel TB — Touchstone .s4p nport Convolution
+// Process-Independent SerDes Channel TB: Touchstone .s4p nport Convolution
 // =============================================================================
 // Verifies a 4-port Touchstone `.s4p` channel model via Spectre X `nport`
-// (`interp=bbspice passivity=fit_enforce` — delay-extracting passive rational
-// Broadband SPICE macro-model; note legacy `interp=rational` lacks delay
-// extraction and can become ill-conditioned on electrically long channels!)
+// (`interp=bbspice passivity=fit_enforce`, a passive macro-model that extracts the
+// delay; with `interp=rational` this file fails to find a DC solution)
 // across simultaneous frequency-domain `sp` (10 MHz..20 GHz) and time-domain
 // transient convolution (1-UI isolated SBR + PRBS-7 eye):
 //   - Confirms exact SDD21 / SDD11 match against Touchstone table

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / "output" / "bootstrap_nol"
+OUT = Path(__file__).resolve().parents[3] / "output" / "bootstrap_nol"
 VTH = 0.45
 TNOL_S = 200e-12
 TNOL_TOL_S = 60e-12

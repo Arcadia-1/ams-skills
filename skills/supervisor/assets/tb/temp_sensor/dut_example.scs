@@ -1,0 +1,7 @@
+// Example circuit: the bundled behavioral temperature sensor. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_temp_sensor_tsd.va"
+
+subckt dut_tsens VDD CHOP VPTAT VBE VTEMP TSD_OUT VSS
+    XTS (VDD CHOP VPTAT VBE VTEMP TSD_OUT VSS) va_temp_sensor_tsd
+ends dut_tsens

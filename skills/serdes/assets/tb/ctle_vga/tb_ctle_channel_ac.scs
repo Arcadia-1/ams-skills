@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes CTLE TB — Combined Channel + CTLE AC Flatness
+// Process-Independent SerDes CTLE TB: Combined Channel + CTLE AC Flatness
 // =============================================================================
 // Drives a 1 V differential AC stimulus through `channel_diff_lossy.scs` into
 // `dut_ctle_vga` (`1 MHz..30 GHz`) to measure BOTH the unequalized channel loss

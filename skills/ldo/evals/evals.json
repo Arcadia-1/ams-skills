@@ -1,5 +1,5 @@
 {
-  "skill_name": "ldo-skill",
+  "skill_name": "ldo",
   "evals": [
     {
       "id": 1,
@@ -10,7 +10,7 @@
     {
       "id": 2,
       "prompt": "Why does an LDO's DC PSRR drop drastically if the error amplifier's output stage is referenced to VSS instead of VDD?",
-      "expected_output": "Should explain that with a VDD-referenced PMOS mirror load, VG tracks VDD at DC so Vsg stays constant and VDD couples only via 1/ro_pass (PSRR(0) ~= 1 + T0), whereas a VSS-referenced EA lets VDD modulate Vsg directly via gm_pass, cutting DC PSRR down to ~A_ea.",
+      "expected_output": "Should explain that with a VDD-referenced PMOS mirror load, VG tracks VDD at DC so Vsg stays constant and VDD couples only via 1/ro_pass (PSRR(0) ~= 1 + T0), whereas a VSS-referenced EA lets VDD modulate Vsg directly via gm_pass, cutting DC PSRR down to ~beta*A_ea.",
       "files": ["references/stability-psrr-noise.md"]
     },
     {
@@ -23,7 +23,7 @@
       "id": 4,
       "prompt": "Compare external-cap PMOS-pass, capless PMOS-pass, and NMOS-pass LDOs for powering an on-chip VCO or SAR ADC.",
       "expected_output": "Should compare off-chip cap ESR stability vs. capless on-chip Miller/FVF compensation vs. NMOS source-follower intrinsic stability and Vth+Vov dropout headroom (unless charge-pumped).",
-      "files": ["references/ldo-architectures-and-sizing.md"]
+      "files": ["references/stability-psrr-noise.md"]
     },
     {
       "id": 5,
@@ -41,7 +41,7 @@
       "id": 7,
       "prompt": "What are the tradeoffs of sizing the PMOS pass transistor width W_pass much larger than needed for dropout?",
       "expected_output": "Should explain that excessive W_pass lowers V_DO and boosts gm_pass but increases C_g_pass (slowing gate slew rate during load steps and pulling internal EA pole inward) and increases C_gd feedthrough degrading HF PSRR.",
-      "files": ["references/ldo-architectures-and-sizing.md"]
+      "files": []
     },
     {
       "id": 8,
@@ -91,6 +91,11 @@
       "expected_output": "Should point to assets/tb/tb_ldo_temp_shdn.scs and analyze_ldo.py temp_shdn: run active dc_temp (-40..125 C), dc_iq_load (10 uA..10 mA), and alter EN=0/ILOAD=0 dc_shdn_temp (-40..125 C) to extract vout_27c_v, tc_ppm_per_c, iq_light/full_ua, current_eff_light/full_pct, i_shdn_27c_na, and i_shdn_125c_ua.",
       "files": ["references/simulation-and-verification.md", "assets/tb/tb_ldo_temp_shdn.scs", "assets/va/va_ldo_signoff.va"]
     },
-    {"id": 16, "prompt": "Size a 1.8 V, 50 mA LDO without a commercial simulator and check its phase margin.", "expected_output": "Should run assets/ngspice/run_auto_design.py --vout 1.8 --iload 50, report feedback resistors, pass-device multiplier, compensation and the simulated phase margin, and note that the error amplifier is not resized and signoff needs the Spectre decks with a real PDK.", "files": ["assets/ngspice/README.md", "assets/ngspice/run_auto_design.py"]}
+    {
+      "id": 16,
+      "prompt": "Size a 1.8 V, 50 mA LDO without a commercial simulator and check its phase margin.",
+      "expected_output": "Should run assets/ngspice/run_auto_design.py --vout 1.8 --iload 50, report feedback resistors, pass-device multiplier, compensation and the simulated phase margin, and note that the error amplifier is not resized and signoff needs the Spectre decks with a real PDK.",
+      "files": ["assets/ngspice/README.md", "assets/ngspice/run_auto_design.py"]
+    }
   ]
 }

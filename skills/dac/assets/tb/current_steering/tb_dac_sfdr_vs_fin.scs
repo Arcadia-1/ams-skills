@@ -2,7 +2,7 @@
 // Process-Independent Current-Steering DAC TB — Multi-Frequency SFDR(f_in) Sweep
 // =============================================================================
 // Sweeps four coherent prime-bin output tones via Spectre `alter` spanning low
-// frequency to near-Nyquist (default M = {7, 29, 67, 113} / N = 256 @ 200 MS/s)
+// frequency to near-Nyquist (default M = {29, 113, 269, 451} / N = 1024 @ 200 MS/s)
 // to quantify code-dependent unit-cell impedance Z_out(f) HD3/SFDR roll-off.
 //
 // Buffers V(IOUTP) - V(IOUTN) through a unity-gain 3rd-order passive Butterworth
@@ -27,11 +27,11 @@ parameters \
     rload=50 \
     cload=100f \
     fs=200M \
-    n_fft=256 \
-    m_f0=7 \
-    m_f1=29 \
-    m_f2=67 \
-    m_f3=113 \
+    n_fft=1024 \
+    m_f0=29 \
+    m_f1=113 \
+    m_f2=269 \
+    m_f3=451 \
     m_cur=m_f0 \
     amp_fs=0.98 \
     n_warmup=16 \
@@ -79,21 +79,21 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-5 vabstol=1e-8 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-// 1) Low-frequency baseline (M = 7 -> 5.47 MHz)
+// 1) Low-frequency baseline (M = 29 -> 5.66 MHz)
 tran_f0 tran stop=t_stop errpreset=conservative \
     strobeperiod=t_strobe strobedelay=0.5*t_strobe strobeoutput=strobeonly
 
-// 2) Lower mid-band (M = 29 -> 22.66 MHz)
+// 2) Lower mid-band (M = 113 -> 22.07 MHz)
 alt_f1 alter param=m_cur value=m_f1
 tran_f1 tran stop=t_stop errpreset=conservative \
     strobeperiod=t_strobe strobedelay=0.5*t_strobe strobeoutput=strobeonly
 
-// 3) Upper mid-band (M = 67 -> 52.34 MHz)
+// 3) Upper mid-band (M = 269 -> 52.54 MHz)
 alt_f2 alter param=m_cur value=m_f2
 tran_f2 tran stop=t_stop errpreset=conservative \
     strobeperiod=t_strobe strobedelay=0.5*t_strobe strobeoutput=strobeonly
 
-// 4) Near-Nyquist (M = 113 -> 88.28 MHz)
+// 4) Near-Nyquist (M = 451 -> 88.09 MHz)
 alt_f3 alter param=m_cur value=m_f3
 tran_f3 tran stop=t_stop errpreset=conservative \
     strobeperiod=t_strobe strobedelay=0.5*t_strobe strobeoutput=strobeonly

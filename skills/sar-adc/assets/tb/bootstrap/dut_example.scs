@@ -1,0 +1,19 @@
+// Example circuit: a transistor-level bootstrapped switch on the generic models. Replace it with your own netlist.
+simulator lang=spectre
+
+subckt dut_bootstrap CLKS VIN VOUT VDD VSS
+    MPI (CLKSB CLKS VDD VDD) pch w=2u l=50n
+    MNI (CLKSB CLKS VSS VSS) nch w=1u l=50n
+    MS  (VOUT VGATE VIN VSS) nch w=10u l=50n
+    CB  (CB_TOP CB_BOT) capacitor c=400f
+    // The n-wells of M1 and M4 tie to CB_TOP, which rises above VDD
+    M1  (CB_TOP VGATE VDD CB_TOP) pch w=2u l=50n
+    M2  (CB_BOT CLKSB VSS VSS) nch w=2u l=50n
+    M3  (CB_BOT VGATE VIN VSS) nch w=2u l=50n
+    M4  (VGATE NET_G4 CB_TOP CB_TOP) pch w=3u l=50n
+    M4A (NET_G4 VGATE VIN VSS) nch w=1u l=50n
+    M4B (NET_G4 CLKS VDD VDD) pch w=1u l=50n
+    M4C (NET_G4 CLKS CB_BOT VSS) nch w=1u l=50n
+    M5A (VGATE VDD NET_5A VSS) nch w=2u l=50n
+    M5  (NET_5A CLKSB VSS VSS) nch w=2u l=50n
+ends dut_bootstrap

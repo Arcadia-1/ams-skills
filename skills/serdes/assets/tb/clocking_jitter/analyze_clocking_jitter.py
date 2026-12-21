@@ -24,8 +24,11 @@ COMMON_DIR = next(
 )
 if str(COMMON_DIR) not in sys.path:
     sys.path.insert(0, str(COMMON_DIR))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 
-from psf_utils import crossings, eye_diagram_metrics, find_single, parse_psf_ascii
+
+from link_checks import sent_symbols, symbol_eye
+from psf_utils import crossings, find_single, parse_psf_ascii
 
 
 def _measure_clk_dcd_iq(path: Path, *, f_clk: float, vdd: float) -> dict[str, float]:
@@ -122,6 +125,7 @@ def _erfc_inv(y: float) -> float:
 def _decompose_jitter(
     t: np.ndarray,
     v_diff: np.ndarray,
+    bits: np.ndarray,
     *,
     ui: float,
     f_sj: float,
@@ -191,7 +195,8 @@ def _decompose_jitter(
     dj_pp_ps = float(np.max(tie_det) - np.min(tie_det))
     dj_sum_ps = dcd_ps + ddj_pp_ps + sj_pp_ps
 
-    # Dual-Dirac bathtub eye width extrapolation across BER levels (transition density rho=0.5)
+    # Bathtub extrapolation, transition density 0.5. It uses the peak-to-peak DJ, which is
+    # larger than the dual-Dirac DJ, so the eye width is a pessimistic estimate.
     ui_ps = ui * 1e12
     rho_t = 0.5
     bathtub: dict[str, dict[str, float]] = {}
@@ -207,13 +212,14 @@ def _decompose_jitter(
             "ew_ui": ew_ps / ui_ps,
         }
 
-    eye = eye_diagram_metrics(t, v_diff, ui_s=ui, t_skip=t_skip)
+    eye = symbol_eye(t, v_diff, sent_symbols(t, bits, ui_s=ui), ui_s=ui, t_skip=t_skip)
     return {
         "n_edges": int(len(edges)),
         "dcd_ps": dcd_ps,
         "ddj_pp_ps": ddj_pp_ps,
         "sj_pp_ps": sj_pp_ps,
         "rj_rms_ps": rj_rms_ps,
+        "rj_rms_std_err_pct": 100.0 / math.sqrt(2.0 * max(dof_within, 1)),
         "dj_pp_ps": dj_pp_ps,
         "dj_sum_ps": dj_sum_ps,
         "tj_1e12_ps": bathtub["1e-12"]["tj_ps"],
@@ -232,8 +238,8 @@ def analyze_bathtub(psf_dir: Path, *, ui: float, f_sj: float, t_skip: float) -> 
     v_cln = d["CLEAN_P"] - d["CLEAN_N"]
     v_jit = d["JIT_P"] - d["JIT_N"]
     return {
-        "clean_tx": _decompose_jitter(t, v_cln, ui=ui, f_sj=f_sj, t_skip=t_skip),
-        "jittered_tx": _decompose_jitter(t, v_jit, ui=ui, f_sj=f_sj, t_skip=t_skip),
+        "clean_tx": _decompose_jitter(t, v_cln, d["C_BIT"], ui=ui, f_sj=f_sj, t_skip=t_skip),
+        "jittered_tx": _decompose_jitter(t, v_jit, d["J_BIT"], ui=ui, f_sj=f_sj, t_skip=t_skip),
     }
 
 

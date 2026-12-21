@@ -10,13 +10,13 @@
     {
       "id": 2,
       "prompt": "How do I size the minimum POR/BOR hysteresis V_hys to prevent reset chattering during SoC cold boot?",
-      "expected_output": "Should give V_hys >= Delta_I_inrush * R_PDN + V_rip_pp + V_margin (typically 60-150 mV on a 1.8 V rail) while keeping V_ret_max < V_POR- < V_POR+ < V_DD_min across PVT corners, and explain how switching a ladder tap or feedback pull-down NMOS creates clean hysteresis.",
+      "expected_output": "Should give V_hys >= Delta_I_inrush * R_PDN + V_rip_pp + 6*sigma_Vos + V_margin (typically 60-150 mV on a 1.8 V rail) while keeping V_ret_max < V_POR- < V_POR+ < V_DD_min across PVT corners, and explain how switching a ladder tap or feedback pull-down NMOS creates clean hysteresis.",
       "files": ["references/por-bor-design.md"]
     },
     {
       "id": 3,
       "prompt": "What causes a spurious active-low RSTB high glitch during cold boot when VDD is between 0 V and 0.5 V, and how do I prevent and verify it in Spectre?",
-      "expected_output": "Should explain that below V_thn standard NMOS pull-downs are off while PMOS C_gd or ESD coupling pulls RSTB upward, recommend a passive bleed resistor clamp, native/zero-V_th NMOS clamp, or asymmetric driver sizing, and point to assets/tb/por_bor/tb_por_thresholds_hys.scs and analyze_por_bor.py thresholds (auditing max_glitch_low_vdd_mv and n_rise_edges below V_POR+).",
+      "expected_output": "Should explain that below V_thn standard NMOS pull-downs are off while PMOS C_gd or ESD coupling pulls RSTB upward, recommend a passive bleed resistor clamp, native/zero-V_th NMOS clamp (which needs a series enhancement device, because it does not turn off at V_GS = 0), or asymmetric driver sizing, and point to assets/tb/por_bor/tb_por_thresholds_hys.scs and analyze_por_bor.py thresholds (auditing max_glitch_low_vdd_mv and n_rise_edges below V_POR+).",
       "files": ["references/por-bor-design.md", "references/simulation-and-verification.md", "assets/tb/por_bor/tb_por_thresholds_hys.scs"]
     },
     {
@@ -45,14 +45,14 @@
     },
     {
       "id": 8,
-      "prompt": "Why does a single room-temperature (1-point @ 27 C) multiplicative gain trim eliminate BJT saturation-current process spread across the entire -40..125 C range?",
-      "expected_output": "Should show that I_S -> I_S*(1+delta) shifts V_BE = (kT/q)*ln(I_C/I_S) by -(kT/q)*ln(1+delta), which is purely proportional to absolute temperature (PTAT), so a single multiplicative scale calibration at 27 C cancels it over temperature, leaving mainly 2nd-order curvature bow.",
+      "prompt": "Can a single room-temperature (1-point @ 27 C) trim remove BJT saturation-current process spread from a ratiometric temperature sensor across the entire -40..125 C range?",
+      "expected_output": "Should show that I_S -> I_S*(1+delta) shifts V_BE by -(kT/q)*ln(1+delta), which is proportional to absolute temperature, so a PTAT correction added to V_BE (trimming the bias current of the V_BE device) cancels it with one temperature point; should warn that a multiplicative trim of the output or of alpha does not, because mu = alpha*dV_BE/(V_BE + alpha*dV_BE) is a ratio (about -0.3/+0.7 C or -0.5/+1.4 C left at -40/125 C for +30 % I_S), and that curvature remains in every case.",
       "files": ["references/temperature-sensor-and-tsd.md", "assets/tb/temp_sensor/tb_tsens_linearity.scs"]
     },
     {
       "id": 9,
       "prompt": "Calculate the temperature error caused by a 1.2 mV unchopped front-end opamp offset on a p=8 BJT temperature sensor, and explain how to verify dynamic chopping and thermal noise resolution in Spectre.",
-      "expected_output": "Should compute d(dV_BE)/dT = (k/q)*ln(8) = 0.1792 mV/C so 1.2 mV offset produces ~3.3 C ratiometric error (with 1-mu ~= 0.5 factor), show that CHOP=1 slashes DC offset > 10-30x and pushes down the 1/f corner, and point to assets/tb/temp_sensor/tb_tsens_psrr_noise.scs and analyze_temp_sensor.py psrr_noise.",
+      "expected_output": "Should compute d(dV_BE)/dT = (k/q)*ln(8) = 0.1792 mV/C so 1.2 mV offset produces ~3.3 C ratiometric error (with 1-mu ~= 0.5 factor), explain that averaging both chopper phases removes the offset (33x in the behavioral model) and moves 1/f noise to the chopping frequency, note that a static CHOP level in a transistor circuit only flips the sign of the offset, and point to assets/tb/temp_sensor/tb_tsens_psrr_noise.scs and analyze_temp_sensor.py psrr_noise.",
       "files": ["references/temperature-sensor-and-tsd.md", "references/simulation-and-verification.md", "assets/tb/temp_sensor/tb_tsens_psrr_noise.scs"]
     },
     {

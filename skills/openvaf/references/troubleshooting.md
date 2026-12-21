@@ -45,30 +45,6 @@ pre_osdi C:/models/mymodel.osdi  * absolute
 .endc
 ```
 
-### Model type not recognized / instance ignored
-**Cause 1:** Used `osdi` instead of `pre_osdi`.
-**Fix:** Always use `pre_osdi` so the model loads before netlist parsing:
-```spice
-.control
-pre_osdi ./mymodel.osdi    * correct
-.endc
-```
-
-**Cause 2:** Instance name doesn't start with `N`.
-**Fix:** Rename instance:
-```spice
-Nr1 in out mymod    * correct — starts with N
-R1  in out mymod    * wrong — ngspice treats as built-in resistor
-```
-
-### `unrecognized parameter` in `.model` line
-**Cause:** The model name in `.model` doesn't match the Verilog-A `module` name exactly.
-**Fix:** Check the `.va` source for the exact `module` identifier and use it verbatim.
-
-### Module name conflicts with ngspice built-in
-**Cause:** Module named `resistor`, `capacitor`, `diode`, `nmos`, `pmos`, etc.
-**Fix:** Rename to a unique name: `myresistor`, `custom_diode`, `nmos_sq`.
-
 ### Crash: `Illegal instruction` (SIGILL)
 **Cause:** Missing Visual C++ runtime libraries on Windows.
 **Fix:** Install "Microsoft Visual C++ 2015-2022 Redistributable" from:

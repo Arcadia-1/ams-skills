@@ -16,7 +16,6 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 
 HERE = Path(__file__).parent
 
@@ -62,33 +61,35 @@ def _patch_convergence_scs(lfsr_seed: int, vin_seed: int) -> Path:
     return p
 
 
-def _load_csv(out: Path) -> pd.DataFrame:
-    df = pd.read_csv(out / 'tran.csv')
+def _load_csv(out: Path) -> dict[str, np.ndarray]:
+    data = np.genfromtxt(out / 'tran.csv', delimiter=',', names=True)
+    df = {name: data[name] for name in data.dtype.names}
     df['vin_diff']  = df['vinp'] - df['vinn']
     df['vamp_diff'] = df['vamp_p'] - df['vamp_n']
     df['time_us']   = df['time'] * 1e6
     return df
 
 
-def _parse_strobe(out: Path) -> pd.DataFrame:
+def _parse_strobe(out: Path) -> dict[str, np.ndarray]:
     pattern = re.compile(r'\[gain_est\] N=(\d+) \| A_est=([0-9.]+)')
     rows = []
     for line in (out / 'strobe.txt').read_text(encoding='utf-8').splitlines():
         m = pattern.search(line)
         if m:
             rows.append({'N': int(m.group(1)), 'A_est': float(m.group(2))})
-    return pd.DataFrame(rows)
+    return {key: np.array([row[key] for row in rows]) for key in rows[0]}
 
 
 # ── plots ─────────────────────────────────────────────────────────────────────
 
-def _plot_waveform(df: pd.DataFrame, out: Path, wall_s: float):
-    sub = df[df['time_us'] <= 10.0]
+def _plot_waveform(df: dict[str, np.ndarray], out: Path, wall_s: float):
+    early = df['time_us'] <= 10.0
+    sub = {name: values[early] for name, values in df.items()}
     fig, axes = plt.subplots(2, 1, figsize=(8, 5), sharex=True)
 
     axes[0].plot(sub['time_us'], sub['vin_diff'] * 1e3, color='#34c759', lw=0.8)
     axes[0].set_ylabel('VIN_diff  [mV]')
-    axes[0].set_xlim(sub['time_us'].iloc[0], sub['time_us'].iloc[-1])
+    axes[0].set_xlim(sub['time_us'][0], sub['time_us'][-1])
     axes[0].grid(True, alpha=0.35)
     axes[0].set_title(
         f'Input & output waveforms (first 10 us)\n'
@@ -109,12 +110,12 @@ def _plot_waveform(df: pd.DataFrame, out: Path, wall_s: float):
 
 
 def _plot_convergence(strobes: list, out: Path, wall_s: float):
-    Ns = strobes[0]['N'].values
+    Ns = strobes[0]['N']
 
     fig, axes = plt.subplots(2, 1, figsize=(9, 6), sharex=True)
 
     for idx, (df, (lfsr_seed, vin_seed)) in enumerate(zip(strobes, SEEDS)):
-        Aest    = df['A_est'].values
+        Aest    = df['A_est']
         err_pct = (Aest - ACTUAL_GAIN) / ACTUAL_GAIN * 100.0
         label   = f'LFSR seed = {lfsr_seed}'
         axes[0].semilogx(Ns, Aest,    'o-', ms=4, color=COLORS[idx], lw=1.2, label=label)

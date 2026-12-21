@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes Clocking & RX TB — PSIJ & Supply-Noise PSRR
+// Process-Independent SerDes Clocking & RX TB: PSIJ & Supply-Noise PSRR
 // =============================================================================
 // Injects a calibrated sinusoidal supply ripple (`v_rip_pp` @ `f_rip`, default
 // `50 mVpp` @ `100 MHz`) on `VDD_NOISY` shared by:

@@ -1,9 +1,10 @@
 // =============================================================================
 // Process-Independent ADPLL TDC Testbench — Transfer Curve & DNL/INL
 // =============================================================================
-// Sweeps arrival-time offset Delta_t = t(FDIV) - t(FREF) in fine `dt_step`
+// Sweeps arrival-time offset Delta_t = t(FDIV) - t(FREF) in `dt_step`
 // increments across `[-n_half*dt_step .. +n_half*dt_step]` via a detuned
 // beat-clock pair and strobes `TDC_OUT` after each edge pair resolves.
+// DNL and INL come from the code edges, so keep dt_step <= 1/10 of the TDC step.
 //
 // DUT interface contract (5-pin TDC with analog/integer readout TDC_OUT):
 //   subckt dut_tdc FREF FDIV TDC_OUT VDD VSS
@@ -17,9 +18,9 @@ include "dut_subckt.scs"
 
 parameters \
     vdd=0.9 \
-    t_ref=20n \
-    dt_step=10p \
-    n_half=40 \
+    t_ref=10n \
+    dt_step=1p \
+    n_half=400 \
     tr=10p \
     tf=10p \
     temp_c=27

@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes CTLE / VGA TB — Closed-Loop Offset Calibration
+// Process-Independent SerDes CTLE / VGA TB: Closed-Loop Offset Calibration
 // =============================================================================
 // Shorts the CTLE/VGA differential inputs (INP = INN = vcm_in), senses the output
 // offset polarity on each slow calibration clock edge, and runs `va_offset_cal_fsm`

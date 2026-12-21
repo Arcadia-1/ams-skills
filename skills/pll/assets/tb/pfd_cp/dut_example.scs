@@ -1,0 +1,33 @@
+// Example circuit: behavioral PFD driving a transistor current-steering charge pump (100 uA).
+// Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_pfd.va"
+
+subckt cp_inv A Y VDD VSS
+    MN (Y A VSS VSS) nch w=1u l=50n
+    MP (Y A VDD VDD) pch w=2u l=50n
+ends cp_inv
+
+subckt dut_cp UP DN IOUT VDD VSS
+    IREF (VDD NBN) isource dc=10u
+    // NMOS sink, and the mirror branch that biases the PMOS source
+    MN0 (NBN NBN VSS VSS) nch w=2u  l=0.8u
+    MN1 (ND  NBN VSS VSS) nch w=2u  l=0.8u m=10
+    MN2 (NBP NBN VSS VSS) nch w=2u  l=0.8u
+    MP0 (NBP NBP VDD VDD) pch w=4u  l=0.8u
+    MP1 (NU  NBP VDD VDD) pch w=4u  l=0.8u m=10
+    // The sources stay on; the switches steer them to IOUT or to a replica node
+    XUB (UP UPB VDD VSS) cp_inv
+    XDB (DN DNB VDD VSS) cp_inv
+    XUT (UPB UPT VDD VSS) cp_inv
+    MSD1 (IOUT DN  ND VSS) nch w=4u l=50n
+    MSD2 (VREP DNB ND VSS) nch w=4u l=50n
+    MSU1 (IOUT UPB NU VDD) pch w=8u l=50n
+    MSU2 (VREP UPT NU VDD) pch w=8u l=50n
+    EREP (VREP VSS IOUT VSS) vcvs gain=1
+ends dut_cp
+
+subckt dut_pfd_cp FREF FDIV IOUT VDD VSS
+    XPFD (FREF FDIV UP DN) va_pfd vdd=0.9 vth=0.45 td_rst=80p tr=10p
+    XCP  (UP DN IOUT VDD VSS) dut_cp
+ends dut_pfd_cp

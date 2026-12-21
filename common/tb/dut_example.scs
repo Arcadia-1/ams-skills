@@ -1,0 +1,27 @@
+// Example circuits on the generic models. Replace them with your own netlist.
+simulator lang=spectre
+
+// Threshold mismatch of the two input devices, 2 mV each
+parameters dvth1=0 dvth2=0
+statistics {
+    mismatch {
+        vary dvth1 dist=gauss std=2m
+        vary dvth2 dist=gauss std=2m
+    }
+}
+
+// Resistively loaded differential pair
+subckt dut_mc_offset INP INN VDD VSS OUTP OUTN
+    VOS1 (INP G1) vsource dc=dvth1 type=dc
+    VOS2 (INN G2) vsource dc=dvth2 type=dc
+    M1 (OUTN G1 T VSS) nch w=10u l=0.2u
+    M2 (OUTP G2 T VSS) nch w=10u l=0.2u
+    RL1 (VDD OUTN) resistor r=8k
+    RL2 (VDD OUTP) resistor r=8k
+    IT (T VSS) isource dc=100u type=dc
+ends dut_mc_offset
+
+subckt dut_ring_inv IN OUT VDD VSS
+    MN (OUT IN VSS VSS) nch w=1u l=0.05u
+    MP (OUT IN VDD VDD) pch w=2u l=0.05u
+ends dut_ring_inv

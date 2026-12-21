@@ -83,17 +83,12 @@ Based on the Verilog-AMS LRM 2.4.0 analog subset.
 | `$fopen`, `$fclose`, `$fdisplay` | File I/O |
 | `$random` | Random number generation |
 
-### Impact on model types
+## Which models compile
 
-| Model type | OpenVAF compatible? |
+| Model | Compiles |
 |---|---|
-| MOSFET (BSIM, PSP, EKV) | Yes |
-| BJT (HICUM, MEXTRAM, Gummel-Poon) | Yes |
-| Diode (JUNCAP, simple exponential) | Yes |
-| Varactor (C-V with ddt) | Yes |
-| Resistor (linear, nonlinear) | Yes |
-| VCO, PLL blocks | No — uses `@(cross)`, `idtmod` |
-| SAR logic, digital blocks | No — uses `@(cross)`, arrays, genvar |
-| Filters (Butterworth, etc.) | No — uses `laplace_nd` |
-| Signal sources (PRBS, multitone) | No — uses `$abstime` patterns + arrays |
-| Testbench probes | No — uses `$fopen`, `@(final_step)` I/O |
+| MOSFET, BJT, diode, varactor, resistor | Yes |
+| Sources built from `$abstime` and smooth functions | Yes, see `assets/ramp_source.va` |
+| Oscillators built from `idtmod` alone | Yes |
+| Anything with `cross`, `timer`, `transition`, `laplace_*`, arrays or `genvar` | No |
+| Probes that write files | No |

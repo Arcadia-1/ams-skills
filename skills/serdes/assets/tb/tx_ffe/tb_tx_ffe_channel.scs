@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes TX + FFE TB — Channel Equalization (SBR & Eye)
+// Process-Independent SerDes TX + FFE TB: Channel Equalization (SBR & Eye)
 // =============================================================================
 // Drives the TX/FFE DUT with a PRBS-7 stream (`10 Gb/s`, `UI = 100 ps`) through
 // the passive causal 100-ohm lossy differential channel (`channel_diff_lossy.scs`)
@@ -53,5 +53,5 @@ simulatorOptions options psfversion="1.4.0" \
 
 tran tran stop=t_stop errpreset=conservative maxstep=5p
 
-save TXP TXN RXP RXN SRXP SRXN
+save BIT_MON TXP TXN RXP RXN SRXP SRXN
 saveOptions options save=selected

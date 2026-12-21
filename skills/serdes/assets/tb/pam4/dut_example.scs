@@ -1,0 +1,17 @@
+// Example circuit: the bundled behavioral models. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_pam4_tx.va"
+ahdl_include "../../va/va_ctle_vga.va"
+ahdl_include "../../va/va_pam4_dfe_slicer.va"
+
+subckt dut_pam4_tx INP INN CLK VDD VSS OUTP OUTN
+    XTX (INP INN CLK VDD VSS OUTP OUTN) va_pam4_tx v_swing=1.2 w_pre=-0.05 w_main=0.95
+ends dut_pam4_tx
+
+subckt dut_pam4_ctle INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN
+    XCTLE (INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN) va_ctle_vga dc_gain=1.2
+ends dut_pam4_ctle
+
+subckt dut_pam4_dfe INP INN CLK H1 VREF VDD VSS SUMP SUMN SYM_OUT MSB_OUT LSB_OUT
+    XDFE (INP INN CLK H1 VREF VDD VSS SUMP SUMN SYM_OUT MSB_OUT LSB_OUT) va_pam4_dfe_slicer
+ends dut_pam4_dfe

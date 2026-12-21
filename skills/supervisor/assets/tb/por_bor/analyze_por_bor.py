@@ -91,7 +91,7 @@ def _extract_triangle_metrics(
     if i_key is not None and np.any(m_q):
         iq_na = float(np.median(np.abs(d[i_key][m_q])) * 1e9)
     else:
-        iq_na = 0.0
+        iq_na = float("nan")
 
     rstb_plat = float(np.median(rstb[m_q])) if np.any(m_q) else float(np.max(rstb))
     return {
@@ -240,7 +240,7 @@ def analyze_glitch(
         recovered_cleanly = bool(rstb_end_v >= 0.95 * vdd_nom)
 
         # Measure release delay t_rst after VDD rises back across v_por_rise
-        t_rst_rec_us = 0.0
+        t_rst_rec_us = float("nan") if triggered else 0.0
         if triggered:
             m_rec = tw >= t_e - 0.5e-6
             vdd_up = crossings(tw[m_rec], vw[m_rec], v_por_rise, direction="rising")

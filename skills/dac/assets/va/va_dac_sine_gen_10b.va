@@ -6,7 +6,7 @@
 //                    with amplitude `amp_fs` (relative to full scale)
 //   - sig_mode = 1 : two-tone coherent sum at bins `m_bin1 / n_fft` and
 //                    `m_bin2 / n_fft` (each at `0.5 * amp_fs`, i.e., ~ -6 dBFS
-//                    per tone so the summed waveform never digitally clips!)
+//                    per tone so the summed waveform never digitally clips)
 //
 // Drives DIN[9:0] (MSB-first in Spectre) and exact integer `CODE_MON`.
 

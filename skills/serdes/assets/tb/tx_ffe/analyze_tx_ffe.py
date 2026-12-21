@@ -25,15 +25,18 @@ COMMON_DIR = next(
 )
 if str(COMMON_DIR) not in sys.path:
     sys.path.insert(0, str(COMMON_DIR))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+
 
 from psf_utils import (
     crossings,
-    eye_diagram_metrics,
     find_single,
     mixed_mode_s_params,
     parse_psf_ascii,
     sbr_cursor_metrics,
 )
+
+from link_checks import sent_symbols, symbol_eye
 
 
 def analyze_s11(psf_dir: Path) -> dict[str, float]:
@@ -67,9 +70,10 @@ def analyze_eye(psf_dir: Path, *, ui: float, t_skip: float) -> dict[str, object]
     v_rx = d["RXP"] - d["RXN"]
     v_sbr = d["SRXP"] - d["SRXN"]
 
+    sym = sent_symbols(t, d["BIT_MON"], ui_s=ui)
     return {
         "tx_swing_pp_mv": float((np.max(v_tx[t >= t_skip]) - np.min(v_tx[t >= t_skip])) * 1e3),
-        "rx_eye": eye_diagram_metrics(t, v_rx, ui_s=ui, t_skip=t_skip),
+        "rx_eye": symbol_eye(t, v_rx, sym, ui_s=ui, t_skip=t_skip),
         "rx_sbr": sbr_cursor_metrics(t, v_sbr, ui_s=ui, t_base_end=25.0 * ui),
     }
 

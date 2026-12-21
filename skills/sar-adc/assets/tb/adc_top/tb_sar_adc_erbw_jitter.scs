@@ -3,10 +3,10 @@
 // =============================================================================
 // Sweeps four coherent prime-bin input frequencies via Spectre `alter` spanning
 // low-frequency, mid-band, near-Nyquist, and 2nd-Nyquist sub-sampling:
-//   - f0 =   7/256 * fs (~0.027 * fs)  -> low-frequency quantization/thermal floor
-//   - f1 =  59/256 * fs (~0.230 * fs)  -> mid-band roll-off
-//   - f2 = 113/256 * fs (~0.441 * fs)  -> near-Nyquist (brackets ERBW)
-//   - f3 = 233/256 * fs (~0.910 * fs)  -> 2nd-Nyquist sub-sampling (aliases to bin 23)
+//   - f0 =  13/512 * fs (~0.025 * fs)  -> low-frequency quantization/thermal floor
+//   - f1 = 117/512 * fs (~0.229 * fs)  -> mid-band roll-off
+//   - f2 = 227/512 * fs (~0.443 * fs)  -> near-Nyquist (brackets ERBW)
+//   - f3 = 467/512 * fs (~0.912 * fs)  -> 2nd-Nyquist sub-sampling (aliases to bin 45)
 //
 // Sampling-edge aperture jitter (`t_jitter_rms`) is injected on `CLKS_DUT` via
 // `va_clk_jitter.va` (set `t_jitter_rms=0` when characterizing intrinsic DUT
@@ -35,11 +35,11 @@ parameters \
     vcm=0.45 \
     a_in_ratio=0.90 \
     fs=50M \
-    n_fft=256 \
-    m_f0=7 \
-    m_f1=59 \
-    m_f2=113 \
-    m_f3=233 \
+    n_fft=512 \
+    m_f0=13 \
+    m_f1=117 \
+    m_f2=227 \
+    m_f3=467 \
     n_settle=4 \
     duty_track=0.20 \
     t_jitter_rms=7p \
@@ -82,21 +82,21 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-5 vabstol=1e-8 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-// 1) Low-frequency baseline (~0.027 * fs)
+// 1) Low-frequency baseline
 tran_f0 tran stop=t_stop errpreset=conservative \
     strobeperiod=ts strobedelay=0.1*ts strobeoutput=strobeonly
 
-// 2) Mid-band (~0.230 * fs)
+// 2) Mid-band
 alt_f1 alter param=fin value=f1
 tran_f1 tran stop=t_stop errpreset=conservative \
     strobeperiod=ts strobedelay=0.1*ts strobeoutput=strobeonly
 
-// 3) Near-Nyquist (~0.441 * fs)
+// 3) Near-Nyquist
 alt_f2 alter param=fin value=f2
 tran_f2 tran stop=t_stop errpreset=conservative \
     strobeperiod=ts strobedelay=0.1*ts strobeoutput=strobeonly
 
-// 4) Sub-sampling 2nd Nyquist zone (~0.910 * fs, folds to FFT bin 23)
+// 4) Second Nyquist zone, folds to bin 45
 alt_f3 alter param=fin value=f3
 tran_f3 tran stop=t_stop errpreset=conservative \
     strobeperiod=ts strobedelay=0.1*ts strobeoutput=strobeonly

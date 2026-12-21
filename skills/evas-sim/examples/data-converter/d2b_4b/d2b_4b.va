@@ -1,3 +1,6 @@
+`include "constants.vams"
+`include "disciplines.vams"
+
 module d2b_4b (bin_o, bin_n_o, onehot_o, onehot_n_o, therm_o, therm_n_o);
 
 output [3:0]  bin_o;

@@ -9,7 +9,7 @@
 //                        - I_SWG_* : Inverting (-4) differential & SE output
 //                                    swing across RL = 1 M / 100 k / 10 k / 1 k
 //                                    (gain -4 keeps inputs inside ICMR while
-//                                    driving VOP/VON full rail-to-rail!)
+//                                    driving VOP/VON full rail-to-rail)
 //                        - I_VIDR  : Rail-to-rail differential overdrive
 //                                    phase-reversal check (-VDD .. +VDD)
 //   4. `sweep_icmr_ac` : Level-shifted DC-servo open-loop AC sweep over

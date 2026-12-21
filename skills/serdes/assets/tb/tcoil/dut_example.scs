@@ -1,0 +1,9 @@
+// Example circuit: Butterworth bridged T-coil for R_L = 50 ohm and C_L = 500 fF. Replace it with your own netlist.
+simulator lang=spectre
+
+subckt dut_tcoil IN MID OUT VSS
+    L1 (IN  MID) inductor  l=468.75p
+    L2 (MID OUT) inductor  l=468.75p
+    K1 mutual_inductor ind1=L1 ind2=L2 coupling=0.333333
+    CB (IN  OUT) capacitor c=62.5f
+ends dut_tcoil

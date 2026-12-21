@@ -6,7 +6,7 @@
 //   - 5-bit voltage trim via `VTRIM` (codes 0..31) with optional binary MSB
 //     mismatch (`dnl_msb_lsb`)
 //   - Opamp input offset injection (`v_os_err`) amplified by `k_os` with PTAT
-//     temperature dependence (shifts both DC VREF and box-method TC!)
+//     temperature dependence (shifts both DC VREF and box-method TC)
 //   - True bistable core dynamics with zero-current dead state (`s=0`) and
 //     locked bandgap state (`s=1`):
 //       * `startup_en=1`: active dead-state detector pulses `ISTART_MON` during

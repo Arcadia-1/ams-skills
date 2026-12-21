@@ -9,7 +9,7 @@
 //   - Proper digital threshold slicing (`vth`) for rail-to-rail DATA and ERR
 //   - Majority-vote accumulator decimation (`acc_th`) suppresses jitter/noise chatter
 //   - Working convergence detector (`win_len`, `conv_th`) that genuinely freezes
-//     weight updates when `DONE` asserts!
+//     weight updates when `DONE` asserts
 
 `include "constants.vams"
 `include "disciplines.vams"
@@ -26,7 +26,7 @@ module va_sslms_adapt(
 parameter real    vdd      = 1.0  from (0.2:5.0);
 parameter real    vth      = 0.5  from (0:inf);     // logic threshold for DATA, ERR, CLK [V]
 parameter integer lag_ui    = 1    from [0:4];       // 0 = VGA/CTLE; 1..4 = DFE tap h1..h4
-parameter integer edge_only = 0    from [0:1];       // 1 = transition-filtered SS-LMS (updates only when d[k] != d[k-1], for CTLE boost!)
+parameter integer edge_only = 0    from [0:1];       // 1 = transition-filtered SS-LMS (updates only when d[k] != d[k-1], for CTLE boost)
 parameter real    sign_pol  = 1.0;                   // +1.0 for DFE taps; -1.0 for VGA gain & CTLE boost
 parameter real    w_init   = 0.0;                   // initial tap/gain weight [V]
 parameter real    w_min    = -0.5;                  // lower clamp [V]

@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes PAM4 TB — TX RLM, Level Symmetry & 3-Eye Opening
+// Process-Independent SerDes PAM4 TB: TX RLM, Level Symmetry & 3-Eye Opening
 // =============================================================================
 // Drives a 10 Gbaud (20 Gb/s) Gray-coded PRBS-7 PAM4 stream into `dut_pam4_tx`
 // terminated into a matched 100-ohm differential load (`50 ohm` per side) to

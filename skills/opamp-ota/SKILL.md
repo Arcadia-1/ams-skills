@@ -1,48 +1,41 @@
 ---
-name: opamp-ota-skill
+name: opamp-ota
 description: >
-  Process-independent OpAmp & OTA design guide and Spectre X signoff toolkit.
-  Covers single-ended and fully differential topologies (5T OTA, telescopic
-  cascode, folded cascode, two-stage Miller with nulling resistor Rz, CMFB
-  continuous-time & switched-cap loops), exact pole/zero & slew-rate/settling
-  equations, thermal & 1/f noise budgeting, FoM_S/FoM_L, 2 behavioral Verilog-A
-  models, and 18 standalone Spectre X testbenches covering a full 29-item
-  industrial characterization matrix (iprobe & lossless Tian diff_stb_probe
-  DM+CM stb, 5-replica DC-servo CMRR/4R-bridge/PSRR+/PSRR-/noise, multi-method
-  ICMR & swing-vs-RL & VIDR phase reversal, closed-loop AC/group-delay/Zout/
-  Zout_cm/Zin/OTA gm, large-signal slew/settling, coherent THD/HD2/HD3/BW_full,
-  power-ramp & supply-surge/CM-step robustness), plus license-free ngspice suites
-  (5T OTA and two-stage Miller op amp on PTM 180 nm). Use for any analog amplifier
-  sizing, stability, CMFB, noise, Spectre X signoff, or ngspice simulation task.
+  Size, simulate and sign off op amps and OTAs: 5T, cascode, two-stage Miller, and fully differential with CMFB.
+  Spectre X decks and analyzers for stability (DM and CM), CMRR/PSRR, noise, offset, ICMR, swing, Zout, gm,
+  settling, THD, supply ramps and switched-capacitor stages, plus ngspice suites that need no license. Use for
+  amplifier sizing, compensation, CMFB or amplifier testbench work.
 ---
 
-# OpAmp & OTA Skill
+# Op amps and OTAs
 
-A process-independent engineering guide and **Spectre X (`+preset=cx`)** signoff verification toolkit for single-ended and fully differential operational amplifiers and OTAs.
+Sizing rules, measurement recipes and process-independent decks for single-ended and fully differential amplifiers.
+Comparators are in [`sar-adc`](../sar-adc/SKILL.md) and LDO loops in [`ldo`](../ldo/SKILL.md).
 
-## Read Order
+| Task | Read or run |
+|---|---|
+| Compensation, slew, settling, noise budget | `references/ota-topologies-and-sizing.md` |
+| CMFB design, both loops of a differential OTA | `references/fully-diff-and-cmfb.md` |
+| How to measure something, or a result looks wrong | `references/simulation-and-verification.md` |
+| Single-ended decks and circuit interface | `assets/tb/single_ended/README.md` |
+| Fully differential and switched-capacitor decks | `assets/tb/fully_diff/README.md` |
+| Transistor-level 5T OTA or Miller op amp without a license | `assets/ngspice/README.md` |
+| Behavioral amplifiers | `assets/va/va_ota_2stage.va`, `assets/va/va_ota_fd_cmfb.va` |
 
-- `references/ota-topologies-and-sizing.md`
-  5T OTA, telescopic/folded cascode, two-stage Miller opamp (`R_z` nulling resistor, poles/zeros), slew rate, linear settling, thermal/$1/f$ noise, and $\text{FoM}_S/\text{FoM}_L$.
-- `references/fully-diff-and-cmfb.md`
-  Fully differential OTAs, continuous-time vs. switched-capacitor CMFB, CMFB stability pitfalls, and standalone Tian balun DM+CM `stb` probing.
-- `references/signoff-testbench-methodology.md`
-  Complete 29-item / 36-metric industrial signoff matrix (SE & FD), multi-definition ICMR reconciliation, 4-resistor CMRR bridge artifacts on high-$R_{\text{out}}$ OTAs, OTA $g_m(f)$ sensing, FD symmetry pitfalls, coherent THD/$\text{BW}_{\text{full}}$, and supply-integrity verification.
-- `references/simulation-and-verification.md`
-  Spectre X (`+preset=cx`) verification guide, complete deck/analyzer summary, and quick simulation pitfall checklist.
+## Pitfalls that cost the most time
 
-## Bundled Assets
+1. Measure loop gain with `stb`, not by breaking the loop with a large inductor and capacitor.
+2. A 1 GOhm servo is fine for CMRR and PSRR but wrong for noise with thin-oxide inputs. Use a noiseless 10 MOhm path.
+3. A four-resistor CMRR bridge reads about `gm*R` on a high-impedance OTA, not the CMRR.
+4. A symmetric differential netlist has no offset, no HD2 and unlimited CMRR. Add skew or Monte Carlo.
+5. Check the CMFB loop as well as the differential loop.
+6. Spectre X with `+preset=cx` ignores the accuracy settings of a deck unless `-preset_override` is given.
 
-### Spectre X Signoff Testbenches (`assets/tb/`)
-Plug in external `models_corner.scs` + `dut_subckt.scs` (or smoke-test with repo-root `common/models_generic_bsim4.scs` / bundled Verilog-A models):
-- `assets/tb/single_ended/` — 8 `.scs` decks (`tb_ota_stb_ac.scs`, `tb_ota_cmrr_psrr_noise.scs`, `tb_ota_dc_signoff.scs`, `tb_ota_cl_zout_gm.scs`, `tb_ota_slew_settle.scs`, `tb_ota_thd_fpbw.scs`, `tb_ota_power_ramp.scs`, `tb_ota_supply_surge_cmstep.scs`) + `analyze_ota.py`
-- `assets/tb/fully_diff/` — 10 `.scs` decks (`tb_fd_ota_dm_cm_stb.scs`, `tb_fd_ota_cmrr_psrr_noise.scs`, `tb_fd_ota_dc_signoff.scs`, `tb_fd_ota_cl_zout_gm.scs`, `tb_fd_ota_slew_settle.scs`, `tb_fd_ota_thd_fpbw.scs`, `tb_fd_ota_power_ramp.scs`, `tb_fd_ota_supply_surge_cmstep.scs`, `tb_fd_ota_sc_closed_loop.scs`, `tb_fd_ota_gain_swing.scs`) + `analyze_fd_ota.py`
+## Run a deck
 
-### ngspice Suites (`assets/ngspice/`)
-No commercial license or PDK needed; PTM 180 nm transistor-level circuits (index: `assets/ngspice/README.md`):
-- `assets/ngspice/five_transistor/run_ota.py` — 5T OTA DC transfer, AC gain/bandwidth, and noise
-- `assets/ngspice/two_stage/run_opamp.py` — two-stage Miller op amp operating point, AC, pole-zero, and open/closed-loop noise
+```bash
+python3 common/run_deck.py skills/opamp-ota/assets/tb/single_ended/tb_ota_stb_ac.scs
+python3 skills/opamp-ota/assets/tb/single_ended/analyze_ota.py stb WORK/decks/tb_ota_stb_ac/assets/tb/single_ended/raw
+```
 
-### Verilog-A Behavioral Models (`assets/va/`)
-- `assets/va/va_ota_2stage.va` — 2-stage Miller opamp with `r_z`, slew limiting, smooth rail clamp, finite ICMR & VDD turn-on, offset/tempco, CMRR/PSRR+/PSRR−, input capacitance, and white + $1/f$ noise
-- `assets/va/va_ota_fd_cmfb.va` — fully differential OTA with independent DM + CMFB poles/gains, finite ICMR & VDD turn-on, CM→CM & supply→CM feedthrough, smooth rail clamp, and white + $1/f$ noise
+Without `--dut` this uses `dut_example.scs` next to the deck. Pass `--dut` and `--models` for your own circuit.

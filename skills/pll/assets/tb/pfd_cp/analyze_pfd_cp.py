@@ -28,27 +28,18 @@ if str(COMMON_DIR) not in sys.path:
 from psf_utils import crossings, find_single, parse_psf_ascii, trapz
 
 
-def analyze_pfd_cp(
-    psf_dir: Path, *, vdd: float = 0.9, t_ref: float = 20e-9
-) -> dict[str, object]:
-    f = find_single(psf_dir, ["*.tran", "tran.tran*"])
-    d = parse_psf_ascii(f)
+def _charge_vs_offset(psf_file: Path, *, vdd: float, t_ref: float) -> tuple[np.ndarray, np.ndarray]:
+    """Integrate the output charge of every clock pair; return (dt [s], Q [C]) sorted by dt."""
+    d = parse_psf_ascii(psf_file)
     t = d["time"]
-    i_out = d["VMEAS:p"]  # positive = current sourced INTO IOUT (UP) flows into VMEAS:p
+    i_out = d["VMEAS:p"]  # positive = current sourced into IOUT (UP)
     vth = 0.5 * vdd
 
     t_ref_edges = crossings(t, d["FREF"], vth, "rising")
     t_div_edges = crossings(t, d["FDIV"], vth, "rising")
-    n = min(len(t_ref_edges), len(t_div_edges))
-    if n < 5:
-        raise RuntimeError(f"Expected >= 5 clock cycles, got {n}")
-
     dts: list[float] = []
     qs: list[float] = []
-    for k in range(n):
-        tr_k = t_ref_edges[k]
-        td_k = t_div_edges[k]
-        dt_k = td_k - tr_k  # positive = FDIV late -> UP current (>0)
+    for tr_k, td_k in zip(t_ref_edges, t_div_edges):
         # Integration window centered on this pair of edges
         t0 = min(tr_k, td_k) - 0.2 * t_ref
         t1 = max(tr_k, td_k) + 0.3 * t_ref
@@ -57,12 +48,20 @@ def analyze_pfd_cp(
         mask = (t >= t0) & (t <= t1)
         if np.sum(mask) < 3:
             continue
-        q_k = trapz(i_out[mask], t[mask])
-        dts.append(dt_k)
-        qs.append(q_k)
+        dts.append(td_k - tr_k)  # positive = FDIV late -> UP current (> 0)
+        qs.append(trapz(i_out[mask], t[mask]))
+    if len(dts) < 5:
+        raise RuntimeError(f"Expected >= 5 clock cycles in {psf_file.name}, got {len(dts)}")
+    order = np.argsort(dts)
+    return np.asarray(dts, dtype=float)[order], np.asarray(qs, dtype=float)[order]
 
-    dt_arr = np.asarray(dts, dtype=float)
-    q_arr = np.asarray(qs, dtype=float)
+
+def analyze_pfd_cp(
+    psf_dir: Path, *, vdd: float = 0.9, t_ref: float = 20e-9
+) -> dict[str, object]:
+    dt_arr, q_arr = _charge_vs_offset(
+        find_single(psf_dir, ["tran_wide.tran*"]), vdd=vdd, t_ref=t_ref
+    )
 
     # Fit positive side (I_up) and negative side (I_dn) slopes (Q = I * dt)
     pos = dt_arr > 0.25 * np.max(dt_arr)
@@ -76,13 +75,13 @@ def analyze_pfd_cp(
     mismatch_pct = 100.0 * (i_up - i_dn) / i_nom if abs(i_nom) > 1e-12 else float("nan")
     kd_ua_rad = (i_nom / (2.0 * math.pi)) * 1e6
 
-    # Check dead-zone slope across the closest points straddling Delta_t = 0
-    idx0 = int(np.argmin(np.abs(dt_arr)))
-    q_zero_fc = float(q_arr[idx0] * 1e15)
-    lo = max(idx0 - 1, 0)
-    hi = min(idx0 + 1, len(dt_arr) - 1)
-    slope_zero = float((q_arr[hi] - q_arr[lo]) / (dt_arr[hi] - dt_arr[lo]))
-    dead_zone_ratio = slope_zero / i_nom if abs(i_nom) > 1e-12 else 0.0
+    # Dead zone: every local slope of the fine sweep, not one slope across it
+    dt_f, q_f = _charge_vs_offset(
+        find_single(psf_dir, ["tran_fine.tran*"]), vdd=vdd, t_ref=t_ref
+    )
+    steps = np.diff(dt_f)
+    slope_rel = np.diff(q_f) / steps / i_nom if abs(i_nom) > 1e-12 else np.zeros_like(steps)
+    min_slope = float(np.min(slope_rel))
 
     return {
         "n_cycles": int(len(dt_arr)),
@@ -91,9 +90,12 @@ def analyze_pfd_cp(
         "i_nom_ua": i_nom * 1e6,
         "mismatch_pct": mismatch_pct,
         "kd_ua_per_rad": kd_ua_rad,
-        "q_at_zero_fc": q_zero_fc,
-        "zero_slope_over_nom": dead_zone_ratio,
-        "dead_zone_free": bool(dead_zone_ratio > 0.7),
+        "q_at_zero_fc": float(np.interp(0.0, dt_f, q_f) * 1e15),
+        "fine_step_ps": float(np.median(steps) * 1e12),
+        "fine_range_ps": [float(dt_f[0] * 1e12), float(dt_f[-1] * 1e12)],
+        "min_local_slope_over_nom": min_slope,
+        "dead_zone_width_ps": float(np.sum(steps[slope_rel < 0.5]) * 1e12),
+        "dead_zone_free": bool(min_slope > 0.7),
     }
 
 

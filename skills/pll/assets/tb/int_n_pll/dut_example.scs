@@ -1,0 +1,17 @@
+// Example circuit: behavioral 1 GHz integer-N PLL (50 MHz x 20, f_u = 2 MHz, 60 deg).
+// Replace blocks, or all of it, with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_pfd.va"
+ahdl_include "../../va/va_cp.va"
+ahdl_include "../../va/va_vco.va"
+ahdl_include "../../va/va_div_int.va"
+
+subckt dut_int_n_pll FREF OUTP OUTN VCTRL VDD VSS
+    XPFD (FREF FDIV UP DN) va_pfd
+    XCP  (UP DN VCTRL VDD VSS) va_cp i_cp=100u mismatch=0.02
+    R1   (VCTRL N1) resistor  r=13.5k
+    C1   (N1    VSS) capacitor c=22p
+    C2   (VCTRL VSS) capacitor c=1.7p
+    XVCO (VCTRL OUTP OUTN) va_vco f0=1.0G kvco=200M
+    XDIV (OUTP FDIV) va_div_int n_div=20
+ends dut_int_n_pll

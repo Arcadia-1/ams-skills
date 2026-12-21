@@ -3,13 +3,14 @@
 // =============================================================================
 // Drives a 10-bit differential Current-Steering DAC with a coherent digital
 // stimulus (`va_dac_sine_gen_10b.va`):
-//   - sig_mode = 0 : coherent single-tone sine (f_sig = fs * m_bin / n_fft)
+//   - sig_mode = 0 : coherent single-tone sine (f_sig = fs * m_bin / n_fft).
+//     With only 256 points, 10-bit quantization alone puts -80 dBc into the HD3 bin.
 //                    -> extracts SFDR, HD2, HD3, THD, SNDR, SNR, ENOB
 //   - sig_mode = 1 : coherent two-tone sum (m_bin1, m_bin2 at -6 dBFS each)
 //                    -> extracts IM3_lo, IM3_hi, IMD3, IM2, SFDR
 //
 // Set `osr = 1` for discrete settled-sample FFT (strobed once per clock period)
-// or `osr = 8` to capture continuous-time ZOH + switching glitch harmonics!
+// or `osr = 8` to capture continuous-time ZOH + switching glitch harmonics.
 //
 // DUT interface contract:
 //   subckt dut_cs_dac DIN9 DIN8 DIN7 DIN6 DIN5 DIN4 DIN3 DIN2 DIN1 DIN0 VDD VSS IOUTP IOUTN
@@ -29,10 +30,10 @@ parameters \
     cload=100f \
     fs=200M \
     sig_mode=0 \
-    n_fft=256 \
-    m_bin=29 \
-    m_bin1=59 \
-    m_bin2=61 \
+    n_fft=1024 \
+    m_bin=113 \
+    m_bin1=237 \
+    m_bin2=243 \
     amp_fs=0.98 \
     n_warmup=8 \
     osr=1 \
@@ -69,7 +70,7 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-5 vabstol=1e-8 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-// Strobe well after settling within each clock slot (strobedelay < strobeperiod!)
+// Strobe well after settling within each clock slot (strobedelay < strobeperiod)
 tran tran stop=t_stop errpreset=conservative \
     strobeperiod=t_strobe strobedelay=0.80*t_strobe strobeoutput=strobeonly
 

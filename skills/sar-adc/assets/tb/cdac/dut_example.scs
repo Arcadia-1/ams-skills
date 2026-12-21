@@ -1,0 +1,26 @@
+// Example circuits: the bundled behavioral CDACs. Replace them with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/behavioral_10b/va_cdac_10b_diff.va"
+ahdl_include "../../va/behavioral_10b/va_cdac_10b_redundant.va"
+
+subckt dut_cdac VIP VIN CLKS \
+    DCTRLP9 DCTRLP8 DCTRLP7 DCTRLP6 DCTRLP5 DCTRLP4 DCTRLP3 DCTRLP2 DCTRLP1 \
+    DCTRLN9 DCTRLN8 DCTRLN7 DCTRLN6 DCTRLN5 DCTRLN4 DCTRLN3 DCTRLN2 DCTRLN1 \
+    VCP VCN VDD VSS
+    XDAC (VIP VIN CLKS \
+        DCTRLP9 DCTRLP8 DCTRLP7 DCTRLP6 DCTRLP5 DCTRLP4 DCTRLP3 DCTRLP2 DCTRLP1 \
+        DCTRLN9 DCTRLN8 DCTRLN7 DCTRLN6 DCTRLN5 DCTRLN4 DCTRLN3 DCTRLN2 DCTRLN1 \
+        VCP VCN) va_cdac_10b_diff c_par_ratio=0.05 dm_msb=0.002 tau_settle=100p
+ends dut_cdac
+
+// dm10_pct..dm7_pct and v_msb_err are top-level parameters of tb_cdac_mismatch_redundancy.scs
+subckt dut_cdac_red VIP VIN CLKS \
+    DCTRLP10 DCTRLP9 DCTRLP8 DCTRLP7 DCTRLP6 DCTRLP5 DCTRLP4 DCTRLP3 DCTRLP2 DCTRLP1 \
+    DCTRLN10 DCTRLN9 DCTRLN8 DCTRLN7 DCTRLN6 DCTRLN5 DCTRLN4 DCTRLN3 DCTRLN2 DCTRLN1 \
+    VCP VCN VDD VSS
+    XDAC (VIP VIN CLKS \
+        DCTRLP10 DCTRLP9 DCTRLP8 DCTRLP7 DCTRLP6 DCTRLP5 DCTRLP4 DCTRLP3 DCTRLP2 DCTRLP1 \
+        DCTRLN10 DCTRLN9 DCTRLN8 DCTRLN7 DCTRLN6 DCTRLN5 DCTRLN4 DCTRLN3 DCTRLN2 DCTRLN1 \
+        VCP VCN) va_cdac_10b_redundant dm10_pct=dm10_pct dm9_pct=dm9_pct \
+        dm8_pct=dm8_pct dm7_pct=dm7_pct v_msb_err=v_msb_err
+ends dut_cdac_red

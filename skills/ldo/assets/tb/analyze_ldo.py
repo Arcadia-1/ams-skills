@@ -5,7 +5,7 @@ Usage:
   python analyze_ldo.py dc_reg <psf_dir> [--vref 0.9]
   python analyze_ldo.py stb <psf_dir>
   python analyze_ldo.py psrr_zout_noise <psf_dir>
-  python analyze_ldo.py tran <psf_dir> [--t-ld1 1e-6] [--t-ld2 3e-6] [--t-ln1 5e-6]
+  python analyze_ldo.py tran <psf_dir> [--t-ld1 20e-6] [--t-ld2 120e-6] [--t-ln1 220e-6]
   python analyze_ldo.py startup <psf_dir> [--t-en-on 10e-6] [--t-en-off 250e-6]
   python analyze_ldo.py ocp <psf_dir> [--t-sh1 20e-6] [--t-sh2 50e-6]
   python analyze_ldo.py esr_grid <psf_dir>
@@ -34,12 +34,12 @@ if str(COMMON_DIR) not in sys.path:
 from psf_utils import crossings, find_single, parse_psf_ascii, trapz
 
 
-def _stb_metrics_from_file(psf_file: Path) -> dict[str, float]:
+def _stb_metrics_from_file(psf_file: Path) -> dict[str, object]:
     d = parse_psf_ascii(psf_file)
     freq = np.real(d["freq"])
-    lg = d["loopGain"]
-    if np.real(lg[0]) < 0:
-        lg = -lg
+    # Spectre stb: negative feedback gives Re(loopGain) < 0 at DC
+    negative_feedback = bool(np.real(d["loopGain"][0]) < 0)
+    lg = -d["loopGain"]
     mag_db = 20.0 * np.log10(np.maximum(np.abs(lg), 1e-30))
     phase_deg = np.degrees(np.unwrap(np.angle(lg)))
 
@@ -54,14 +54,18 @@ def _stb_metrics_from_file(psf_file: Path) -> dict[str, float]:
             pm_deg = 180.0 + float(phase_deg[i] + frac * (phase_deg[i + 1] - phase_deg[i]))
             break
 
-    gm_db = float("inf")
-    for i in range(len(phase_deg) - 1):
+    if not negative_feedback:
+        pm_deg = float("nan")
+
+    gm_db = float("inf") if negative_feedback else float("nan")
+    for i in range(len(phase_deg) - 1 if negative_feedback else 0):
         if phase_deg[i] >= -180.0 > phase_deg[i + 1]:
             frac = (-180.0 - phase_deg[i]) / (phase_deg[i + 1] - phase_deg[i])
             gm_db = -float(mag_db[i] + frac * (mag_db[i + 1] - mag_db[i]))
             break
 
     return {
+        "negative_feedback": negative_feedback,
         "T0_db": float(mag_db[0]),
         "ugf_mhz": ugf * 1e-6 if math.isfinite(ugf) else float("nan"),
         "pm_deg": pm_deg,
@@ -72,7 +76,7 @@ def _stb_metrics_from_file(psf_file: Path) -> dict[str, float]:
 def _settling_time(
     t: np.ndarray, y: np.ndarray, t0: float, t1: float, y_ref: float, tol_frac: float = 0.01
 ) -> float:
-    """Return time after `t0` when `y` enters and stays within `tol_frac * |y_ref|` until `t1`."""
+    """Time after `t0` until `y` stays within `tol_frac * |y_ref|` up to `t1`; NaN if it never settles."""
     tol = tol_frac * abs(y_ref)
     mask = (t >= t0) & (t <= t1)
     tw, yw = t[mask], y[mask]
@@ -83,7 +87,7 @@ def _settling_time(
         return 0.0
     last_out = int(outside[-1])
     if last_out + 1 >= len(tw):
-        return float(tw[-1] - t0)
+        return float("nan")
     return float(tw[last_out + 1] - t0)
 
 
@@ -130,10 +134,11 @@ def analyze_dc_reg(psf_dir: Path, *, vref: float) -> dict[str, float]:
     return res
 
 
-def analyze_stb(psf_dir: Path) -> dict[str, float]:
+def analyze_stb(psf_dir: Path) -> dict[str, object]:
     f = find_single(psf_dir, ["stb.stb", "*.stb.stb"])
     m = _stb_metrics_from_file(f)
     return {
+        "negative_feedback": m["negative_feedback"],
         "dc_loop_gain_db": m["T0_db"],
         "ugf_mhz": m["ugf_mhz"],
         "phase_margin_deg": m["pm_deg"],
@@ -304,8 +309,8 @@ def analyze_ocp(psf_dir: Path, *, t_sh1: float, t_sh2: float) -> dict[str, objec
 
     m_end = t >= t_rel + 0.80 * (t[-1] - t_rel)
     v_end = float(np.median(vout[m_end]))
-    vout_recover_ok = bool(abs(v_end - v_nom) <= 0.02 * abs(v_nom))
     t_rec = _settling_time(t, vout, t_rel, float(t[-1]), v_nom, tol_frac=0.01)
+    vout_recover_ok = bool(abs(v_end - v_nom) <= 0.02 * abs(v_nom) and math.isfinite(t_rec))
 
     return {
         "i_lim_peak_ma": i_lim_peak_ma,
@@ -325,9 +330,6 @@ def analyze_esr_grid(psf_dir: Path) -> dict[str, object]:
     esrs = [("esrlo", "5mOhm"), ("esrmid", "200mOhm"), ("esrhi", "5Ohm")]
 
     corners: dict[str, dict[str, object]] = {}
-    pm_min_deg = float("inf")
-    worst_corner = ""
-
     by_esr: dict[str, list[tuple[str, float]]] = {el: [] for _, el in esrs}
 
     for lk, ll in loads:
@@ -338,25 +340,30 @@ def analyze_esr_grid(psf_dir: Path) -> dict[str, object]:
             corners[cname] = {
                 "load": ll,
                 "esr": el,
+                "negative_feedback": m["negative_feedback"],
                 "T0_db": m["T0_db"],
                 "ugf_mhz": m["ugf_mhz"],
                 "pm_deg": m["pm_deg"],
                 "gm_db": m["gm_db"],
             }
             by_esr[el].append((ll, m["pm_deg"]))
-            if m["pm_deg"] < pm_min_deg:
-                pm_min_deg = m["pm_deg"]
-                worst_corner = cname
+
+    # A NaN margin (no crossover, or positive feedback) is the worst case, not a skipped one
+    def _rank(pm: float) -> float:
+        return pm if math.isfinite(pm) else -math.inf
+
+    worst_corner = min(corners, key=lambda c: _rank(corners[c]["pm_deg"]))
+    pm_min_deg = corners[worst_corner]["pm_deg"]
 
     def _summarize_esr(esr_lbl: str) -> dict[str, object]:
         pts = by_esr[esr_lbl]
-        w_load, w_pm = min(pts, key=lambda x: x[1])
+        w_load, w_pm = min(pts, key=lambda x: _rank(x[1]))
         return {
             "esr": esr_lbl,
             "pm_min_deg": w_pm,
             "worst_load": w_load,
             "all_loads_ge_45deg": bool(w_pm >= 45.0),
-            "unstable_lt_30deg": bool(w_pm < 30.0),
+            "pm_lt_30deg": not w_pm >= 30.0,
         }
 
     return {
@@ -468,9 +475,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_tr = sub.add_parser("tran")
     p_tr.add_argument("psf_dir", type=Path)
-    p_tr.add_argument("--t-ld1", type=float, default=1e-6)
-    p_tr.add_argument("--t-ld2", type=float, default=3e-6)
-    p_tr.add_argument("--t-ln1", type=float, default=5e-6)
+    p_tr.add_argument("--t-ld1", type=float, default=20e-6)
+    p_tr.add_argument("--t-ld2", type=float, default=120e-6)
+    p_tr.add_argument("--t-ln1", type=float, default=220e-6)
 
     p_su = sub.add_parser("startup")
     p_su.add_argument("psf_dir", type=Path)

@@ -1,7 +1,7 @@
 // =============================================================================
 // Process-Independent LDO Testbench — Loop Stability (`stb` via `iprobe`)
 // =============================================================================
-// Run at BOTH `iload = iload_min` (typically worst-case PM!) and `iload_max`.
+// Run at BOTH `iload = iload_min` (typically worst-case PM) and `iload_max`.
 //
 // DUT interface contract:
 //   subckt dut_ldo VDD VREF VOUT FB_IN VSS
@@ -17,8 +17,8 @@ parameters \
     vdd_in=1.2 \
     vref=0.9 \
     iload=1m \
-    cload=100p \
-    resr=0.5 \
+    cload=2.2u \
+    resr=200m \
     temp_c=27
 
 VSUP  (VDD 0)      vsource dc=vdd_in type=dc

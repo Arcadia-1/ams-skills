@@ -1,13 +1,15 @@
 // =============================================================================
-// Process-Independent SerDes Slicer TB — Transient Noise Sensitivity & BER
+// Process-Independent SerDes Slicer TB: Transient Noise and Input-Referred Sigma
 // =============================================================================
-// Applies a fixed small differential overdrive `vid_in` (default +1.5 mV) across
-// `n_cycles` clock cycles (`strobeoutput=strobeonly`) and counts the empirical
-// P(decision = 1) to extract input-referred RMS noise `sigma_n` via probit CDF
-// inversion (`sigma_n = (vid_in - vos) / Phi^-1(P_1)`) and BER = 1e-12 sensitivity!
+// Holds the input at +vid_in and then at -vid_in for `n_cycles` clocks each and
+// strobes every decision. The two fractions of ones give both the offset and the
+// input-referred RMS noise by probit inversion:
+//   sigma_n = 2 * vid_in / (z_pos - z_neg),  vos = -sigma_n * (z_pos + z_neg) / 2
+// Choose vid_in so that both fractions lie between 0.05 and 0.95.
 //
-// For transistor-level slicers, append `noisefmax=50G noiseruns=1 noiseseed=1`
-// directly to the `tran` statement (ALWAYS use `noiseruns=1`!).
+// `noisefmax` turns on transient noise for transistor models. Set it well above
+// 1/(2*pi*tau_regen), or part of the latch noise is missing. Behavioral slicers
+// that draw random numbers per clock work with the same deck.
 //
 // DUT interface contract (7-pin clocked slicer):
 //   subckt dut_slicer INP INN CLK VDD VSS DOUTP DOUTN
@@ -22,7 +24,8 @@ include "dut_subckt.scs"
 parameters \
     vdd=1.0 \
     vcm_in=0.5 \
-    vid_in=1.5m \
+    vid_in=0.3m \
+    vid_neg=-0.3m \
     f_clk=5G \
     n_cycles=300 \
     temp_c=27
@@ -44,9 +47,15 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-12 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-// Strobe settled decision on every cycle (strobedelay < strobeperiod!)
-tran tran stop=t_stop errpreset=conservative \
-    strobeperiod=tclk strobedelay=0.80*tclk strobeoutput=strobeonly
+// Strobe the settled decision of every cycle (strobedelay < strobeperiod)
+tran_pos tran stop=t_stop errpreset=conservative \
+    strobeperiod=tclk strobedelay=0.80*tclk strobeoutput=strobeonly \
+    noisefmax=200G noiseseed=1
 
-save DOUTP DOUTN
+alt_neg alter param=vid_in value=vid_neg
+tran_neg tran stop=t_stop errpreset=conservative \
+    strobeperiod=tclk strobedelay=0.80*tclk strobeoutput=strobeonly \
+    noisefmax=200G noiseseed=2
+
+save INP INN DOUTP DOUTN
 saveOptions options save=selected

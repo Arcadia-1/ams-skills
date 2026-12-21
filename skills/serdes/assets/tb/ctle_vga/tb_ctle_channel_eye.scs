@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes CTLE / VGA TB — Channel + CTLE Eye Opening
+// Process-Independent SerDes CTLE / VGA TB: Channel + CTLE Eye Opening
 // =============================================================================
 // Drives a PRBS-7 stream (`10 Gb/s`) through `channel_diff_lossy.scs` into the
 // CTLE/VGA DUT and compares the RX eye BEFORE CTLE (`RX_INP - RX_INN`) against
@@ -59,5 +59,5 @@ simulatorOptions options psfversion="1.4.0" \
 
 tran tran stop=t_stop errpreset=conservative maxstep=5p
 
-save RX_INP RX_INN OUTP OUTN SRX_INP SRX_INN SOUTP SOUTN
+save BIT_MON RX_INP RX_INN OUTP OUTN SRX_INP SRX_INN SOUTP SOUTN
 saveOptions options save=selected

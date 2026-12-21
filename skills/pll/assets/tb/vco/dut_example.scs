@@ -1,0 +1,33 @@
+// Example circuits: a transistor 2 GHz complementary LC-VCO and the behavioral multi-band VCO.
+// Replace them with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_vco_multiband.va"
+
+subckt dut_vco VCTRL OUTP OUTN VDD VSS
+    // 4 nH tank with Q = 12, split at the center to keep it symmetric
+    L1 (OUTP LX1) inductor l=2n
+    R1 (LX1 LMID) resistor r=2.1
+    L2 (OUTN LX2) inductor l=2n
+    R2 (LX2 LMID) resistor r=2.1
+    C1 (OUTP VSS) capacitor c=2.5p
+    C2 (OUTN VSS) capacitor c=2.5p
+    // MOS varactors, AC-coupled and biased at VDD so they tune over the full VCTRL range
+    CV1 (OUTP GV1) capacitor c=2p
+    CV2 (OUTN GV2) capacitor c=2p
+    RV1 (VDD  GV1) resistor  r=3k
+    RV2 (VDD  GV2) resistor  r=3k
+    MV1 (VCTRL GV1 VCTRL VSS) nch w=60u l=0.25u
+    MV2 (VCTRL GV2 VCTRL VSS) nch w=60u l=0.25u
+    // Cross-coupled pairs and 1 mA tail
+    MN1 (OUTP OUTN TAIL VSS) nch w=20u l=60n
+    MN2 (OUTN OUTP TAIL VSS) nch w=20u l=60n
+    MP1 (OUTP OUTN VDD  VDD) pch w=40u l=60n
+    MP2 (OUTN OUTP VDD  VDD) pch w=40u l=60n
+    IREF (VDD NB) isource dc=100u
+    MB  (NB   NB VSS VSS) nch w=5u  l=0.2u
+    MT  (TAIL NB VSS VSS) nch w=50u l=0.2u
+ends dut_vco
+
+subckt dut_vco_mb VCTRL VCODE OUTP OUTN VDD VSS
+    XVCO (VCTRL VCODE VDD VSS OUTP OUTN) va_vco_multiband
+ends dut_vco_mb

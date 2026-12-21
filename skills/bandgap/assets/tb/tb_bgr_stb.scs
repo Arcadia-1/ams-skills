@@ -8,7 +8,7 @@
 //   A BGR core has BOTH a negative feedback path (M*Q1 + R1 branch) and a
 //   positive feedback path (unit Q1 branch). If the negative path rolls off
 //   earlier (due to M*C_j parasitics) or is wired with wrong polarity, the net
-//   loop turns unstable even when the opamp alone looks stable in unity gain!
+//   loop turns unstable even when the opamp alone looks stable in unity gain.
 //
 // DUT interface contract (5-pin breakable-loop BGR):
 //   subckt dut_bandgap_stb VDD VREF LOOP_OUT LOOP_IN VSS

@@ -1,67 +1,30 @@
-# Fractional-N $\Delta\Sigma$ PLL Design
+# Fractional-N PLL with a MASH 1-1-1 modulator
 
-## 1. Why Fractional-N?
+## Facts to get right
 
-In an Integer-N PLL, fine channel spacing $\Delta f = f_{\text{ref}}$ forces a tiny $f_{\text{ref}}$ and a huge division ratio $N = f_{\text{out}} / f_{\text{ref}}$, inflating in-band phase noise by $+20\log_{10} N$ and cramping loop bandwidth $f_{\text{BW}} \le f_{\text{ref}}/10$.
+- The divider modulus moves over $N_{\text{int}} - 3$ to $N_{\text{int}} + 4$. The accumulated phase error is the second difference of the last-stage error, so it stays within $\pm 2\,T_{\text{VCO}}$ of its mean.
+- Quantization noise at the PLL output before loop filtering, as single-sideband $\mathcal{L}(f)$, for order $m$ = 3:
 
-A **Fractional-N PLL** decouples channel resolution from $f_{\text{ref}}$ by dynamically dithering a **Multi-Modulus Divider (MMD)** between integer values around $N_{\text{int}}$ so the long-term average division ratio is:
+$$\mathcal{L}(f) = 10\log_{10}\left\{\frac{(2\pi)^2}{12 f_{\text{ref}}}\left[2\sin\frac{\pi f}{f_{\text{ref}}}\right]^{2(m-1)}\right\}$$
 
-$$N_{\text{eff}} = N_{\text{int}} + \alpha, \qquad \alpha = \frac{K_{\text{frac}}}{2^M} \in [0, 1)$$
+- It rises at 40 dB/dec. A second-order filter only flattens it, so use a third-order filter ($R_3$, $C_3$).
+- Without noise cancellation keep the bandwidth at $f_{\text{ref}}/30$ to $f_{\text{ref}}/50$. DTC or DAC cancellation allows about $f_{\text{ref}}/15$.
+- Seed the first accumulator with an odd value (`seed_lsb=1` in `va_mmd_mash111.va`) or add LSB dither. Fractions such as 1/4 or 1/8 otherwise fall into short cycles and give strong tones.
 
-This allows high $f_{\text{ref}}$ (tens to hundreds of MHz $\implies$ small $N$, low in-band noise, wide bandwidth, fast locking) while achieving arbitrarily fine frequency steps $\Delta f = f_{\text{ref}} / 2^M$.
+## Noise folding
 
----
+Any kink in the PFD and charge-pump transfer at zero phase error, mainly Up/Down mismatch, folds the shaped noise into the loop bandwidth.
+Expect 10–25 dB of extra in-band noise, which the loop filter cannot remove.
 
-## 2. MASH 1-1-1 $\Delta\Sigma$ Modulator & Noise Shaping
+- Look for it in the in-band spectrum of the output edges. Period jitter does not show it: in the bundled example, 5% mismatch raises the 150 kHz to 1 MHz jitter from 0.51 ps to 3.4 ps, while period jitter stays at 0.57 ps.
+- A static bleed current keeps the pump on one side of the kink. The offset must exceed $2\,T_{\text{VCO}}$ plus the reset pulse. It raises the reference spur and the pump noise.
+- A unity-gain replica buffer on the unused pump branch removes charge sharing.
+- A DTC reduces the phase swing to below $0.1\,T_{\text{VCO}}$ and relaxes both pump linearity and the filter.
 
-A naive 1st-order accumulator produces strong periodic fractional spurs at $f_{\text{frac}} = \alpha f_{\text{ref}}$. Standard RF/clocking Fractional-N PLLs use a **3rd-order MASH 1-1-1** (Multi-stAge noise SHaping: cascade of three 1st-order error-feedback accumulators with digital differentiators):
+## Integer-boundary spurs
 
-- **Guaranteed stability** (feedforward cascade of unconditionally stable 1st-order accumulators — no single-loop instability).
-- **Output integer sequence:** $y[n] \in \{-3, -2, -1, 0, +1, +2, +3, +4\}$ (8 levels), so instantaneous divider modulus is $N[n] = N_{\text{int}} + y[n]$.
-- **Frequency-domain quantization error transfer:** $E_y(z) = (1 - z^{-1})^3 E_3(z)$.
-- **Phase-domain quantization noise PSD** (integrating frequency step error through $1/(1 - z^{-1})$ drops the shaping order by one, from $L$ to $L-1$):
+For small $\alpha$, the tone at $\alpha f_{\text{ref}}$ lies inside the bandwidth and is not filtered. Test the worst case with $\alpha f_{\text{ref}} \approx 0.3 f_u$, real pump mismatch and VCO-to-reference coupling. The behavioral models have no such coupling, so a behavioral run is optimistic.
 
-$$S_{\phi,\Delta\Sigma}(f) = \frac{(2\pi)^2}{12 \, f_{\text{ref}}} \left[ 2 \sin\left(\frac{\pi f}{f_{\text{ref}}}\right) \right]^{2(L - 1)} \quad [\text{rad}^2/\text{Hz}]$$
+## Simulation window
 
-For MASH 1-1-1 ($L = 3$):
-- At $f \ll f_{\text{ref}}$: rises at $+40\text{ dB/dec}$ ($2(L-1) = 4$th power of frequency!).
-- At $f = f_{\text{ref}}/2$: peaks at $\frac{(2\pi)^2}{12 f_{\text{ref}}} \cdot 2^4 = \frac{16 \pi^2}{3 f_{\text{ref}}}$.
-- **Seeding / dithering rule:** Initialize the first accumulator's LSB to `1` (or inject 1-LSB LFSR dither) so rational fractions like $K_{\text{frac}}/2^M = 1/8$ or $1/4$ do not fall into short deterministic limit cycles that generate discrete fractional tones!
-
----
-
-## 3. Loop Filter Order Requirement for $\Delta\Sigma$ Suppression
-
-Because $S_{\phi,\Delta\Sigma}(f)$ rises at $+20(L-1)\text{ dB/dec}$ ($+40\text{ dB/dec}$ for MASH 1-1-1):
-- The closed-loop PLL transfer $|H(j2\pi f)|^2$ **must roll off faster than $+40\text{ dB/dec}$** above $f_{\text{BW}}$ so the integrated $\Delta\Sigma$ quantization noise converges cleanly and stays below the VCO out-of-band floor.
-- A **2nd-order passive filter** ($R, C_1, C_2$, 3rd-order PLL) gives $-40\text{ dB/dec}$ power roll-off above $\omega_{p2}$ (barely flat against MASH 1-1-1!).
-- A **3rd-order passive filter** ($R, C_1, C_2, R_3, C_3$, 4th-order PLL) gives **$-60\text{ dB/dec}$** power roll-off above $\omega_{p3}$ — **strongly recommended** for MASH 1-1-1 Fractional-N PLLs!
-- Rule of thumb for loop bandwidth: $f_{\text{BW}} \le f_{\text{ref}} / 30\text{–}f_{\text{ref}} / 50$ when targeting low-jitter MASH 1-1-1 without quantization-noise cancellation (DAC/DTC cancellation permits wider $f_{\text{BW}}$ up to $f_{\text{ref}}/15$).
-
----
-
-## 4. The #1 Fractional-N Pitfall: Charge-Pump Nonlinearity & Noise Folding
-
-Even if your linear loop filter suppresses $\Delta\Sigma$ quantization noise by 60 dB at $f_{\text{ref}}/2$, **any nonlinearity in the PFD/CP transfer curve** (principally Up vs. Down current mismatch $\Delta I = I_{\text{up}} - I_{\text{dn}}$ around $\Delta t = 0$) acts as a rectifier/mixer on the wide instantaneous $\Delta\Sigma$ phase swing ($\pm 3\text{–}4\,T_{\text{vco}}$):
-
-1. **In-band noise folding:** High-frequency shaped $\Delta\Sigma$ noise mixes down to DC, raising the in-band phase-noise floor by **10–25 dB** — often completely dominating the PLL jitter!
-2. **Fractional & Integer-Boundary Spurs (IBS):** When $\alpha = K_{\text{frac}}/2^M$ is very small (e.g., $\alpha = 1/1024$), the fundamental fractional frequency $\alpha f_{\text{ref}}$ falls **inside the loop bandwidth** ($< f_{\text{BW}}$), where the loop filter cannot attenuate it at all!
-
-### Practical Mitigations
-- **Constant static bleed / offset current ($I_{\text{offset}}$):** Inject a fixed DC bleed current at the CP output so the steady-state phase error shifts away from zero ($\Delta t_{\text{bias}} > \max|\Delta t_{\Delta\Sigma}| \approx 4 T_{\text{vco}}$). Then the CP always operates strictly on **one side** of the transfer curve (`UP`-only or `DN`-only) with a single constant slope $I_{\text{up}}$ or $I_{\text{dn}}$, eliminating the kink at $\Delta t = 0$! (Cost: higher reference spur at $f_{\text{ref}}$ and slightly higher CP noise — trade off carefully.)
-- **Tight CP matching + output voltage tracking:** Use an opamp unity-gain replica buffer to hold the inactive CP branch at `VCTRL` (eliminating charge-sharing spikes).
-- **Digital-to-Time Converter (DTC) / DAC quantization cancellation:** Cancels the deterministic MASH phase error before the PFD/CP, shrinking phase swing from $\pm 4 T_{\text{vco}}$ to $< 0.1 T_{\text{vco}}$ and dramatically relaxing both CP linearity and loop-filter roll-off.
-
----
-
-## How to Verify a Fractional-N PLL
-
-> **Ready-to-run process-independent Spectre testbenches:** See [`../assets/tb/frac_n_pll/`](../assets/tb/frac_n_pll/README.md) (`tb_frac_n_pll_lock.scs`, `analyze_frac_n_pll.py`), [`../assets/tb/divider/`](../assets/tb/divider/README.md) (`tb_div_func_mmd.scs`), and [`../assets/va/va_mmd_mash111.va`](../assets/va/va_mmd_mash111.va).
-
-1. **Standalone MMD + MASH 1-1-1 Verification (`tb_div_func_mmd.scs`):**
-   - Run for $\ge 256\text{–}1024$ divider output cycles and confirm the time-averaged division ratio matches $N_{\text{int}} + K_{\text{frac}}/2^M$ to $< 0.01\%$ and instantaneous moduli stay within $[N_{\text{int}} - 3, N_{\text{int}} + 4]$.
-2. **Closed-Loop Fractional Lock (`tb_frac_n_pll_lock.scs`):**
-   - Test a non-trivial prime fraction (e.g., $N_{\text{eff}} = 20 + 13/128 = 20.1015625$ at $f_{\text{ref}} = 50\text{ MHz} \implies f_{\text{out}} = 1.005078125\text{ GHz}$).
-   - Verify frequency lock accuracy, `VCTRL` peak-to-peak $\Delta\Sigma$ ripple, and compare **matched CP ($\Delta I = 0$)** vs. **mismatched CP ($\Delta I = 5\%$)** to directly observe noise folding and fractional spurs!
-3. **Integer-Boundary Spur (IBS) Stress:**
-   - Set $\alpha$ so $\alpha f_{\text{ref}} \approx 0.3\,f_{\text{BW}}$ (inside loop bandwidth) and verify worst-case IBS level with realistic CP mismatch and VCO-to-ref coupling.
+A periodic pattern needs a window that holds whole repeats: 256 reference cycles for the default seeded 7-bit modulator. For wider modulators use at least ten periods of the lowest frequency you report.

@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes CDR TB — 2x-Oversampled Alexander BBPD Transfer
+// Process-Independent SerDes CDR TB: 2x-Oversampled Alexander BBPD Transfer
 // =============================================================================
 // Sweeps clock-to-data phase offset smoothly across [-0.46 UI, +0.47 UI] using
 // a vernier beat-frequency clock (`T_clk = 100.5 ps` vs. `10 Gb/s` alternating

@@ -1,0 +1,13 @@
+// Example circuit: the bundled behavioral models. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_dfe_3tap.va"
+ahdl_include "../../va/va_ctle_vga.va"
+
+subckt dut_sslms_dfe INP INN CLK H1 H2 H3 VREF_ERR VDD VSS SUMP SUMN DOUTP DOUTN ERRP ERRN
+    XDFE (INP INN CLK H1 H2 H3 VREF_ERR VDD VSS SUMP SUMN DOUTP DOUTN ERRP ERRN) va_dfe_3tap
+ends dut_sslms_dfe
+
+// VBOOST = 0 gives a flat amplifier; each volt adds 1.4 to the zero-to-pole ratio
+subckt dut_ctle_vga INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN
+    XCTLE (INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN) va_ctle_vga boost_ratio=1.0 k_vboost=1.4
+ends dut_ctle_vga

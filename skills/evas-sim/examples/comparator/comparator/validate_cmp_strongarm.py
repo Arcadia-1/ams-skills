@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / 'output' / 'comparator' / 'cmp_strongarm'
+OUT = Path(__file__).resolve().parents[3] / 'output' / 'comparator' / 'cmp_strongarm'
 
 _VTH = 0.45   # half of VDD=0.9
 

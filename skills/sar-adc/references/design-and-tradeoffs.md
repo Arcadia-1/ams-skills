@@ -1,68 +1,57 @@
-# Design And Tradeoffs
+# Budgets, Reference, Input and Margins
 
-Use this file for spec-to-budget design flow, first-order noise and jitter equations, full-swing setup, sampling style, switching scheme, and redundancy decisions.
+## Amplitude convention
 
-## Design Flow
+`Vref = VREFP - VREFN`. Differential full scale is `Vfs = 2 Vref` peak-to-peak and `1 LSB = 2 Vref / 2^N`.
+A full-scale differential sine has a peak of `Vref`, which is `Vref/2` on each side. Mixing up peak and
+peak-to-peak overdrives the ADC by 6 dB.
 
-Start by pinning down:
-- resolution $N$,
-- sample rate $f_s$ and sampling duty cycle $D_{\text{samp}}$ (giving conversion window $(1 - D_{\text{samp}})/f_s$),
-- input-frequency range (DC to Nyquist $f_s/2$),
-- SNDR / SNR / ENOB target,
-- supply `VDD`, reference range `Vref`, and usable full swing,
-- power and area targets.
+Top-plate parasitic `Cp` attenuates the DAC steps but not the sampled input, so the ADC clips early:
+usable full scale is `2 Vref * Ctot / (Ctot + Cp)`. Measure it with the ramp deck before any FFT.
 
-Then build first-order budgets **before** discussing transistor sizes:
-- LSB step $\Delta = V_{\text{fs}} / 2^N$,
-- full-scale sine signal power $P_{\text{sig}} = V_{\text{fs}}^2 / 8$,
-- quantization noise power $P_{n,q} = \Delta^2 / 12$,
-- allowable $kT/C$ sampling noise power,
-- allowable comparator noise power $\sigma_{\text{cmp}}^2$,
-- aperture jitter noise ceiling at maximum $f_{\text{in}}$,
-- per-bit timing budget.
+## Noise cost relative to quantization
 
-## Key First-Order Equations
+Total input noise power is `LSB^2/12 + 2kT/C + sigma_cmp^2 + (2 pi fin sigma_t A)^2 / 2`, with `C` per side.
+What one added Gaussian noise source costs an otherwise ideal converter:
 
-- **Ideal quantization SNR / ENOB:**
-  $$\text{SNR}_q = 6.02 N + 1.76\text{ dB}, \qquad \text{ENOB} = \frac{\text{SNDR} - 1.76}{6.02}$$
-- **Total input-referred noise power (uncorrelated sum):**
-  $$\sigma_{\text{tot}}^2 = \frac{\Delta^2}{12} + \sigma_{kT/C}^2 + \sigma_{\text{cmp}}^2 + \sigma_{\text{jit}}^2$$
-  where for a fully differential CDAC with capacitance $C_{\text{tot}}$ per side, $\sigma_{kT/C,\text{diff}}^2 = 2 kT / C_{\text{tot}}$.
-- **Clock aperture jitter SNR ceiling** (for RMS jitter $\sigma_t$ at input frequency $f_{\text{in}}$):
-  $$\text{SNR}_{\text{jit}} = -20\log_{10}(2\pi f_{\text{in}} \sigma_t)$$
-  Jitter often dominates high-$f_{\text{in}}$ performance even when $kT/C$ and comparator noise meet spec.
+| Noise (LSB rms) | SNR loss | ENOB loss |
+|---|---|---|
+| 0.10 | 0.5 dB | 0.08 bit |
+| 0.15 | 1.0 dB | 0.17 bit |
+| 0.20 | 1.7 dB | 0.28 bit |
+| 0.25 | 2.4 dB | 0.40 bit |
+| 0.29 (equal to quantization) | 3.0 dB | 0.50 bit |
+| 0.40 | 4.7 dB | 0.77 bit |
 
-## Full Swing And FFT Setup
+Combine sources as a sum of squares before reading the table. The jitter ceiling is `-20 log10(2 pi fin sigma_t)`.
 
-- Identify the true usable full swing (accounting for top-plate parasitic attenuation $C_{\text{tot}} / (C_{\text{tot}} + C_p)$ and comparator offset) before running FFTs.
-- Drive near but slightly below full scale (typically 85–95% FS) so minor parasitics do not cause hard clipping.
+## Reference and supply
 
-## Sampling Choice
+- Reference charge depends on the code, so a weak reference gives HD3 and ENOB loss, not only a gain error.
+  Judge it by the codes, not by the droop alone.
+- Reference and supply noise is sampled at every bit decision and folds into `0..fs/2`. Integrate it over the
+  full bandwidth of the reference path, not up to `fs/2`. Ripple above `fs/2` aliases in the same way.
+- Rejection needed for a ripple of peak `Vr` to stay below 0.5 LSB: `20 log10(Vr / 0.5 LSB)`. Example:
+  25 mV peak, 10 bits and `Vref = 0.9 V` need 29 dB; 12 bits need 41 dB.
+- Bond-wire inductance and on-chip decoupling ring. Include both in the reference model.
+- Regulator loops, dropout and output impedance belong to the `ldo` skill.
 
-### Top-Plate Sampling
-- Simpler timing, fewer switches, saves one switching cycle (MSB can be evaluated immediately after sampling opens).
-- Exposed to input-dependent switch charge injection, clock feedthrough, and top-plate parasitic swing attenuation.
+## Input path
 
-### Bottom-Plate Sampling
-- Opening the top-plate reference switch slightly *before* the input switch makes charge injection signal-independent, giving higher linearity.
-- Requires extra non-overlapping clock phases and adds complexity/settling overhead.
+At the start of tracking, the array still holds the last residue and kicks the driver. Judge the error at the end of
+tracking against an unloaded copy of the same driver, and remove the part at `fin`: that part is gain error and RC lag,
+only the rest distorts. The input-driver deck does both.
 
-## Switching Schemes
+## Corners and mismatch
 
-Switching is an architectural decision affecting common-mode motion, switching energy, reference demand, and switch complexity:
-- **Conventional (trial-and-error):** Baseline; highest switching energy, constant common mode.
-- **Monotonic (set-and-down):** Very simple, ~80%+ switching energy savings, no `Vcm` buffer needed; however, top-plate common mode ramps down toward $V_{\text{cm}} - V_{\text{ref}}/2$, shifting comparator speed/offset across bits.
-- **Vcm-based:** Constant common mode and high energy efficiency, but requires a strong, low-impedance `Vcm` reference switch/driver.
-- **Split-capacitor / bidirectional:** Preserves constant common mode without a dedicated `Vcm` rail at the cost of splitting each capacitor into two switched halves.
+- `ss` or `ff` corners that already contain local mismatch count it twice when combined with local Monte Carlo.
+  Use global-only corners (often named `ssg` / `ffg`) with local Monte Carlo.
+- Extracted RC commonly slows the async loop by 10 to 25 %. Reserve this from the start.
 
-## Redundancy (Sub-Radix-2 or Extra Redundant Cycles)
+## Metastability and BER
 
-Redundancy pays off whenever speed or settling is tight:
-- Allows early bit decisions (MSB / MSB−1) to be made before full $N$-bit CDAC or reference settling completes; subsequent bit trials recover errors within the redundancy range.
-- Relaxes reference recovery stress and intermediate comparator error tolerance.
-- Costs 1–2 extra bit cycles and a small digital recombination adder.
-
-## Design Philosophy
-
-- Aim for a **noise-limited** SAR ADC, pushing harmonic distortion well below the noise floor.
-- Identify the single dominant limiter (comparator noise, $kT/C$, CDAC settling, sampling THD, jitter, or slow-corner timing) before spending effort optimizing secondary blocks.
+- The error rate falls as `exp(-t_avail / tau)`. Take `tau` from the comparator PSS deck.
+- No bundled deck measures BER. The offset deck measures offset and memory only, and `va_cmp_dynamic` clamps its
+  delay at `v_meta`, so it always decides. A clean behavioral run says nothing about BER.
+- Detection circuits on the latch nodes add capacitance, raise `tau` and can make BER worse.
+- At 1 GS/s a BER of 1e-12 is one error every 17 minutes. Set the target from the allowed time between errors.

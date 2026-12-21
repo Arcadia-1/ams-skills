@@ -7,7 +7,7 @@
 //   - Shutdown leakage `i_shdn_na` during EN=0 windows
 //   - Cold enable wakeup time `t_en_wakeup_1pct_us` and re-enable time
 //   - Startup kick peak current `i_startup_peak_ua`
-//   - Steady-state startup leakage `i_startup_steady_na` (must shut off cleanly!)
+//   - Steady-state startup leakage `i_startup_steady_na` (must shut off cleanly)
 //
 // DUT interface contract (8-pin signoff Bandgap Reference):
 //   subckt dut_bandgap_signoff VDD EN VTRIM VREF IPTAT IZTC ISTART_MON VSS

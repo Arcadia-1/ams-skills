@@ -1,0 +1,8 @@
+// Example circuit: the bundled behavioral models. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_tx_ffe_4tap.va"
+
+subckt dut_tx INP INN CLK VDD VSS OUTP OUTN
+    XTX (INP INN CLK VDD VSS OUTP OUTN) va_tx_ffe_4tap v_swing=0.80 \
+        w_pre=-0.08 w_main=0.70 w_post1=-0.22 t_skew_pn=2p v_clip_tx=2.5
+ends dut_tx

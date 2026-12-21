@@ -127,7 +127,7 @@ simulatorOptions options psfversion="1.4.0" \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
 // Strobe at t_clk0 + 0.85*ts_ch (< ts_ch) after all 4 channel latches have settled,
-// capturing one chronologically aligned 4-sample frame per strobe!
+// capturing one chronologically aligned 4-sample frame per strobe
 tran tran stop=t_stop errpreset=conservative \
     strobeperiod=ts_ch strobedelay=t_clk0+0.85*ts_ch strobeoutput=strobeonly
 

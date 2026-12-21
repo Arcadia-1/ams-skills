@@ -8,7 +8,7 @@
 //   - Error amp DC gain (a_ea), pole (ro_ea, c_ea), and white + 1/f noise
 //   - Miller compensation (c_m) + nulling resistor (r_z)
 //   - PMOS pass stage with realistic dropout resistance (r_on_min) when VDD -> VOUT
-//     so DC dropout sweeps produce a physical V_DO knee!
+//     so DC dropout sweeps produce a physical V_DO knee.
 //   - Quiescent bias current (i_q) drawn from VDD to VSS
 
 `include "constants.vams"

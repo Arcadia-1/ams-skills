@@ -2,8 +2,9 @@
 // Process-Independent RC Relaxation Oscillator TB — Digital Trim & Cold Startup
 // =============================================================================
 // Two-part verification in a single Spectre run:
-//   Part A (`tran_trim_0..7`): 8-code `alter` sweep across the 5-bit VTRIM bank
-//     {0, 4, 8, 12, 16, 20, 24, 31} -> trim_range_pct, step %/LSB, monotonicity
+//   Part A (`tran_trim_0..10`): 11-code `alter` sweep across the 5-bit VTRIM bank
+//     {0, 4, 7, 8, 12, 15, 16, 20, 23, 24, 31} -> trim_range_pct, step %/LSB, and
+//     monotonicity, including the single-LSB steps across the major carries
 //   Part B (`tran_startup`): EN rising-edge cold startup from shutdown (EN=0)
 //     at t_en = 200 ns -> t_startup_1pct_us, first_cycle_err_pct, i_dd_ua, i_shdn_na
 //
@@ -40,29 +41,38 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-// Part A: 8-point 5-bit digital trim sweep (codes 0, 4, 8, 12, 16, 20, 24, 31)
+// Part A: 5-bit digital trim sweep, with both sides of the 7-8, 15-16 and 23-24 carries
 tran_trim_0 tran stop=t_trim errpreset=moderate
 
 alt_c4 alter param=trim_code value=4
 tran_trim_1 tran stop=t_trim errpreset=moderate
 
-alt_c8 alter param=trim_code value=8
+alt_c7 alter param=trim_code value=7
 tran_trim_2 tran stop=t_trim errpreset=moderate
 
-alt_c12 alter param=trim_code value=12
+alt_c8 alter param=trim_code value=8
 tran_trim_3 tran stop=t_trim errpreset=moderate
 
-alt_c16 alter param=trim_code value=16
+alt_c12 alter param=trim_code value=12
 tran_trim_4 tran stop=t_trim errpreset=moderate
 
-alt_c20 alter param=trim_code value=20
+alt_c15 alter param=trim_code value=15
 tran_trim_5 tran stop=t_trim errpreset=moderate
 
-alt_c24 alter param=trim_code value=24
+alt_c16 alter param=trim_code value=16
 tran_trim_6 tran stop=t_trim errpreset=moderate
 
-alt_c31 alter param=trim_code value=31
+alt_c20 alter param=trim_code value=20
 tran_trim_7 tran stop=t_trim errpreset=moderate
+
+alt_c23 alter param=trim_code value=23
+tran_trim_8 tran stop=t_trim errpreset=moderate
+
+alt_c24 alter param=trim_code value=24
+tran_trim_9 tran stop=t_trim errpreset=moderate
+
+alt_c31 alter param=trim_code value=31
+tran_trim_10 tran stop=t_trim errpreset=moderate
 
 // Part B: Cold startup from EN=0 -> EN=VDD at t_en=200 ns (mid trim_code=16)
 alt_st_code alter param=trim_code value=16

@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes Channel TB — 4-Port Differential S-Params & TDR
+// Process-Independent SerDes Channel TB: 4-Port Differential S-Params & TDR
 // =============================================================================
 // Runs both frequency-domain 4-port S-parameter extraction (`sp`, 10 MHz..20 GHz)
 // and time-domain differential TDR (`tran`) in one Spectre X run:

@@ -1,0 +1,36 @@
+// Example circuits: a transistor TSPC divide-by-4 and the behavioral MASH 1-1-1 divider.
+// Replace them with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_mmd_mash111.va"
+
+// Divide-by-2: 9-transistor positive-edge TSPC flip-flop with D tied to QB
+subckt tspc_div2 CLK QB VDD VSS
+    MP1 (N1 QB  VDD VDD) pch w=1.2u l=50n
+    MP2 (X  CLK N1  VDD) pch w=1.2u l=50n
+    MN1 (X  QB  VSS VSS) nch w=0.4u l=50n
+    MP3 (Y  CLK VDD VDD) pch w=1.0u l=50n
+    MN2 (Y  X   N2  VSS) nch w=1.0u l=50n
+    MN3 (N2 CLK VSS VSS) nch w=1.0u l=50n
+    MP4 (QB Y   VDD VDD) pch w=1.6u l=50n
+    MN4 (QB CLK N3  VSS) nch w=1.0u l=50n
+    MN5 (N3 Y   VSS VSS) nch w=1.0u l=50n
+ends tspc_div2
+
+subckt div_inv A Y VDD VSS
+    parameters size=1
+    MN (Y A VSS VSS) nch w=0.6u*size l=50n
+    MP (Y A VDD VDD) pch w=1.4u*size l=50n
+ends div_inv
+
+subckt dut_divider CLK_IN CLK_OUT VDD VSS
+    XD1 (CLK_IN Q1 VDD VSS) tspc_div2
+    XB1 (Q1  Q1B VDD VSS) div_inv size=1
+    XB2 (Q1B CK2 VDD VSS) div_inv size=2
+    XD2 (CK2 Q2 VDD VSS) tspc_div2
+    XB3 (Q2  Q2B VDD VSS) div_inv size=2
+    XB4 (Q2B CLK_OUT VDD VSS) div_inv size=8
+ends dut_divider
+
+subckt dut_mmd CLK_IN CLK_OUT VDD VSS
+    XDIV (CLK_IN CLK_OUT MOD_MON) va_mmd_mash111 n_int=20 k_frac=13 m_bits=7
+ends dut_mmd

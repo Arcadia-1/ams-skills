@@ -2,7 +2,7 @@
 //
 // Models the exact Thevenin equivalent of an 8-bit voltage-mode R-2R ladder:
 //   - Open-circuit voltage V_th(code) = VREF * sum(w_i * b_i) / 256
-//   - Constant ladder output resistance R_out = r_unit + r_sw (independent of code!)
+//   - Constant ladder output resistance R_out = r_unit + r_sw (independent of code)
 //   - Injectable MSB (bit 7) 2R-branch mismatch `dm_msb` demonstrating the classic
 //     R-2R major-carry DNL/INL discontinuity at code 127 -> 128
 //   - Smooth switch transition edge `t_edge` and parasitic output cap `c_out`

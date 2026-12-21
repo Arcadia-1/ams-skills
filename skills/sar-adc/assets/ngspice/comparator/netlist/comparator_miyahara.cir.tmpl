@@ -1,8 +1,9 @@
-* Miyahara Dynamic Comparator — DUT Subcircuit
+* Single-stage dynamic latch with the input pair in parallel with the NMOS latch
+* This is not the two-stage comparator published by Miyahara (A-SSCC 2008);
+* only the file and subcircuit names carry that name.
 * Topology: 9-transistor core (PMOS precharge + PMOS cross-coupled latch +
 *           NMOS input pair in parallel with NMOS cross-coupled latch + NMOS tail)
 *           + 4-transistor output inverter stage.
-* Reference: Miyahara et al., ISSCC 2008 / Fig. in comparator/references/miyahara.png
 * Technology: parameterized (L={L}, model via testbench .include)
 *
 * Ports (in order):

@@ -7,13 +7,14 @@
 // charge kickback from the converged CDAC residue `VCM`).
 //
 // An identical unloaded reference driver + AA filter (`VIP_REF`, `VIN_REF`)
-// runs in parallel so acquisition-end kickback settling error right before
-// `CLKS` falls is isolated cleanly without linear RC group-delay pollution:
+// runs in parallel. The error right before `CLKS` falls is
 //   v_err_acq = (V(VIP) - V(VIN)) - (V(VIP_REF) - V(VIN_REF))
+// It still contains the RC lag of the switched array. The analyzer therefore
+// reports the total error and, separately, the part that is not at `fin`.
 //
 // Uses Spectre `alter` to compare:
 //   1. `tran_under` : undersized driver/RC -> large settling error & HD3/ENOB drop
-//   2. `tran_sized` : properly sized driver/RC -> <0.25 LSB settle & full ENOB
+//   2. `tran_sized` : properly sized driver/RC -> nonlinear settling error below 0.25 LSB and full ENOB
 //
 // Note for transistor-level DUTs with an internal charge-drawing CDAC:
 //   set `c_dac_ext=0 rst_en=0 r_sw_ext=1m` so the external behavioral kickback
@@ -120,8 +121,8 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-// Strobe 20 ps before CLKS falls (captures BOTH settled previous CODE and
-// exact acquisition-end voltage right before sampling instant!)
+// Strobe 20 ps before CLKS falls (captures both settled previous CODE and
+// exact acquisition-end voltage right before the sampling instant)
 tran_under tran stop=t_stop errpreset=conservative \
     strobeperiod=ts strobedelay=t_acq-20p strobeoutput=strobeonly
 

@@ -2,18 +2,18 @@
 //
 // Models the exact 1-zero / 2-pole differential CTLE + VGA transfer function
 // using passive-stable differential state equations (works cleanly in DC, AC,
-// SP, Noise, and Spectre X Transient without laplace_nd issues!):
+// SP, Noise, and Spectre X Transient without laplace_nd issues):
 //
 //   H(s) = A_dc * (1 + s / w_z) / ((1 + s / w_p1) * (1 + s / w_p2))
 //
 // where:
 //   - w_p1 = 2*pi*f_p1
 //   - boost_eff = boost_ratio + k_vboost * V(VBOOST, VSS)  (>= 1.0)
-//   - w_z  = w_p1 / boost_eff   (high-frequency zero-to-pole peaking ratio!)
+//   - w_z  = w_p1 / boost_eff   (high-frequency zero-to-pole peaking ratio)
 //   - w_p2 = 2*pi*f_p2          (parasitic bandwidth roll-off pole)
 //   - Supports injectable DC input offset `vos`, external offset-calibration port
 //     `VOFF_CAL`, matched input termination `r_in`, and input-referred white noise
-//     `vn_in` that genuinely gets shaped/amplified by the CTLE peaking!
+//     `vn_in` that genuinely gets shaped/amplified by the CTLE peaking
 
 `include "constants.vams"
 `include "disciplines.vams"

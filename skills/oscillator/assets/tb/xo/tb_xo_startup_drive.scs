@@ -5,9 +5,11 @@
 // Butterworth-Van Dyke (BVD) 24 MHz quartz crystal model (Lm, Cm, Rm, C0).
 //
 // Uses Q-scaling (L_sim = l_m / q_scale, C_sim = c_m * q_scale) + a brief AC
-// current kick pulse (zero DC perturbation; avoids DC capacitor-charging blowup
-// from setting `ic` on series LM!) with trapezoidal integration (`method=traponly`,
-// run with `+aps` so numerical Gear-2 damping never kills high-Q oscillation).
+// current kick pulse (zero DC perturbation; setting `ic` on the series LM would
+// charge the internal node to hundreds of volts). Needs trapezoidal integration
+// and a bounded step: run Spectre X with `-preset_override` (common/run_deck.py does)
+// or use `+aps`. A plain `+preset=cx` run ignores `method` and `maxstep`, steps over
+// the 24 MHz period, and the oscillation dies.
 // Preserves exact Rm, steady-state motional current Im_pk, crystal drive power
 // P_xtal (< 100 uW), swings (V_XI,pp, V_XO,pp), duty cycle, and supply current.
 // Set `q_scale=1` and extend `t_stop` for unscaled full-Q startup signoff.

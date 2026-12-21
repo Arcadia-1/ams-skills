@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes CDR TB — Frequency Offset (ppm) & 2*pi PI Wrap
+// Process-Independent SerDes CDR TB: Frequency Offset (ppm) & 2*pi PI Wrap
 // =============================================================================
 // Runs a closed-loop 10 Gb/s Type-II 2nd-order Bang-Bang PI CDR tracking a
 // genuine TX-vs-RX clock frequency offset (`ppm_offset`, default +1000 ppm)

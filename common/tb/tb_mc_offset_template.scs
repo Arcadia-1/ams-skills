@@ -7,8 +7,7 @@
 //
 // For real PDK signoff:
 //   Include your PDK's Monte Carlo / mismatch model section in `models_corner.scs`
-//   and remove the synthetic `statistics` block below (your PDK defines mismatch
-//   statistics on transistor parameters automatically!).
+//   and leave out the `statistics` block of dut_example.scs; the PDK defines mismatch itself.
 //
 // DUT interface contract (6-pin differential block under offset audit):
 //   subckt dut_mc_offset INP INN VDD VSS OUTP OUTN

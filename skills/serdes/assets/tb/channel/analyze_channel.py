@@ -27,15 +27,18 @@ COMMON_DIR = next(
 )
 if str(COMMON_DIR) not in sys.path:
     sys.path.insert(0, str(COMMON_DIR))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+
 
 from psf_utils import (
     crossings,
-    eye_diagram_metrics,
     find_single,
     mixed_mode_s_params,
     parse_psf_ascii,
     sbr_cursor_metrics,
 )
+
+from link_checks import sent_symbols, symbol_eye
 
 
 def analyze_sp(psf_dir: Path) -> dict[str, float]:
@@ -92,8 +95,9 @@ def analyze_sbr_eye(psf_dir: Path, *, ui: float, t_skip: float) -> dict[str, obj
     v_rx = d["EYE_OUTP"] - d["EYE_OUTN"]
 
     sbr = sbr_cursor_metrics(t, v_sbr, ui_s=ui, t_base_end=25.0 * ui)
-    tx_eye = eye_diagram_metrics(t, v_tx, ui_s=ui, t_skip=t_skip)
-    rx_eye = eye_diagram_metrics(t, v_rx, ui_s=ui, t_skip=t_skip)
+    sym = sent_symbols(t, v_tx, ui_s=ui, threshold=0.0)
+    tx_eye = symbol_eye(t, v_tx, sym, ui_s=ui, t_skip=t_skip)
+    rx_eye = symbol_eye(t, v_rx, sym, ui_s=ui, t_skip=t_skip)
     return {
         "sbr": sbr,
         "tx_eye": tx_eye,
@@ -131,8 +135,9 @@ def analyze_xtalk(psf_dir: Path, *, ui: float, t_skip: float) -> dict[str, objec
     v_fext = d["FEXT_P"] - d["FEXT_N"]
     v_next = d["NEXT_P"] - d["NEXT_N"]
 
-    iso_eye = eye_diagram_metrics(t, v_iso, ui_s=ui, t_skip=t_skip)
-    xtk_eye = eye_diagram_metrics(t, v_xtk, ui_s=ui, t_skip=t_skip)
+    sym = sent_symbols(t, d["ISO_BIT"], ui_s=ui)
+    iso_eye = symbol_eye(t, v_iso, sym, ui_s=ui, t_skip=t_skip)
+    xtk_eye = symbol_eye(t, v_xtk, sym, ui_s=ui, t_skip=t_skip)
 
     m = t >= t_skip
     vf = v_fext[m] if np.any(m) else v_fext
@@ -147,7 +152,6 @@ def analyze_xtalk(psf_dir: Path, *, ui: float, t_skip: float) -> dict[str, objec
         "isolated_eye": iso_eye,
         "xtalk_eye": xtk_eye,
         "eye_height_loss_mv": iso_h - xtk_h,
-        "eye_height_loss_pct": (100.0 * (iso_h - xtk_h) / max(iso_h, 1e-9)),
         "eye_width_loss_ps": iso_w - xtk_w,
         "fext_rms_mv": float(np.sqrt(np.mean(vf**2)) * 1e3),
         "fext_pp_mv": float((np.max(vf) - np.min(vf)) * 1e3),
@@ -180,105 +184,45 @@ def analyze_blw_cid(
     d = parse_psf_ascii(f)
     t = d["time"]
     v_rx = d["RXP"] - d["RXN"]
-    v_rx_cm = 0.5 * (d["RXP"] + d["RXN"])
-    v_tx = d["TXP"] - d["TXN"]
+    # Each coupling capacitor charges through 2*z0, so half of its voltage change
+    # appears at the receiver. This separates the wander from the channel ISI tail.
+    v_cap = (d["CH_OUTP"] - d["RXP"]) - (d["CH_OUTN"] - d["RXN"])
 
-    # Locate the long CID positive plateau at RX by finding the longest rising-to-falling run
-    r_rx = crossings(t, v_rx, 0.0, direction="rising")
-    f_rx = crossings(t, v_rx, 0.0, direction="falling")
-    best_dur = 0.0
-    t_cid_start = 0.0
-    t_cid_end = 0.0
-    for tr in r_rx:
-        fa = [tf for tf in f_rx if tf > tr]
-        if fa:
-            dur = fa[0] - tr
-            if dur > best_dur:
-                best_dur = dur
-                t_cid_start = tr
-                t_cid_end = fa[0]
-    if best_dur < 5.0 * ui:
-        raise RuntimeError(f"Could not locate CID plateau (longest positive run = {best_dur*1e9:.3f} ns)")
+    sym = sent_symbols(t, d["BIT_MON"], ui_s=ui)
+    eye = symbol_eye(t, v_rx, sym, ui_s=ui, t_skip=4.0 * ui)
+    delay = (int(eye["latency_ui"]) + float(eye["best_phase_ui"])) * ui
 
-    # Exponential RC droop fit over settled CID burst [t_cid_start + 3*ui, t_cid_end - 0.5*ui]
-    tau_ac = 2.0 * z0 * c_ac
-    t_cid_nom = n_cid * ui
-    t_a = t_cid_start + 3.0 * ui
-    t_b = t_cid_end - 0.5 * ui
-    m_cid = (t >= t_a) & (t <= t_b) & (v_rx > 1e-4)
-    if np.sum(m_cid) < 10:
-        raise RuntimeError("Insufficient positive samples inside CID burst for exponential fit")
+    ones = np.flatnonzero(np.diff(np.concatenate([[0], sym, [0]])))
+    k0, k1 = max(zip(ones[0::2], ones[1::2]), key=lambda run: run[1] - run[0])
+    if k1 - k0 < n_cid:
+        raise RuntimeError(f"Longest run of ones is {k1 - k0} UI, expected {n_cid}")
 
-    dt_fit = t[m_cid] - t_cid_start
-    slope_ln, intercept_ln = np.polyfit(dt_fit, np.log(v_rx[m_cid]), 1)
-    v0_est = math.exp(float(intercept_ln))
-    tau_meas = -1.0 / float(slope_ln) if slope_ln < -1e-12 else float("inf")
+    t_a = k0 * ui + delay
+    t_b = (k1 - 1) * ui + delay
+    pre = (t >= t_a - 9.0 * ui) & (t <= t_a - ui)
+    v_cap0 = float(np.mean(v_cap[pre]))
+    wander = 0.5 * (v_cap - v_cap0)
+    blw = float(np.interp(t_b, t, wander))
+    v0 = float(np.interp(t_b, t, v_rx + wander))
+    tau = 2.0 * z0 * c_ac
+    blw_rc = v0 * (1.0 - math.exp(-n_cid * ui / tau))
 
-    v_end_cid = float(np.interp(t_cid_end - 0.25 * ui, t, v_rx))
-    blw_peak_v = v0_est - v_end_cid
-    blw_analytical_v = v0_est * (1.0 - math.exp(-t_cid_nom / tau_ac))
-    rel_err_pct = 100.0 * abs(blw_peak_v - blw_analytical_v) / max(blw_analytical_v, 1e-9)
-
-    # Pre-CID (settled 1010 preamble) vs. Immediate Post-CID (first 8 UIs after CID) eye & DC shift
-    def window_1010_metrics(t_lo: float, t_hi: float) -> tuple[float, float, float, float]:
-        # Extract local positive peaks ('1' bits) and negative troughs ('0' bits) per UI
-        n_w = max(int(math.floor((t_hi - t_lo) / ui)), 2)
-        hi_vals: list[float] = []
-        lo_vals: list[float] = []
-        for k in range(n_w):
-            ta_k = t_lo + (k + 0.20) * ui
-            tb_k = t_lo + (k + 0.80) * ui
-            mk = (t >= ta_k) & (t <= tb_k)
-            if not np.any(mk):
-                continue
-            vm = float(np.median(v_rx[mk]))
-            if k % 2 == 0:
-                lo_vals.append(vm)
-            else:
-                hi_vals.append(vm)
-        # Ensure hi_vals holds the upper rail ('1') and lo_vals holds the lower rail ('0')
-        if hi_vals and lo_vals and float(np.mean(hi_vals)) < float(np.mean(lo_vals)):
-            hi_vals, lo_vals = lo_vals, hi_vals
-        v1_min = float(np.min(hi_vals))
-        v0_max = float(np.max(lo_vals))
-        dc_mid = 0.5 * (float(np.mean(hi_vals)) + float(np.mean(lo_vals)))
-        # Eye height referenced to fixed 0 V slicer threshold (worst-case margin = min(v1_min, -v0_max))
-        eye_h = max(2.0 * min(v1_min, -v0_max), 0.0)
-        return eye_h, dc_mid, v1_min, v0_max
-
-    pre_eye_h, pre_dc, pre_v1_min, pre_v0_max = window_1010_metrics(
-        t_cid_start - 16.0 * ui, t_cid_start - 2.0 * ui
-    )
-    post_eye_h, post_dc, post_v1_min, post_v0_max = window_1010_metrics(
-        t_cid_end, t_cid_end + 8.0 * ui
-    )
-    # First 4 UIs aligned at t_cid_end (0, 1, 0, 1 bit boundaries) capture peak BLW DC shift & eye
-    post_eye_imm, post_dc_imm, post_v1_imm, post_v0_imm = window_1010_metrics(
-        t_cid_end, t_cid_end + 4.0 * ui
-    )
-    eye_closure_pct = 100.0 * (pre_eye_h - post_eye_imm) / max(pre_eye_h, 1e-9)
+    def margin(v: np.ndarray, lo: int, hi: int) -> float:
+        ks = np.arange(lo, hi)
+        return float(np.min((2 * sym[ks] - 1) * np.interp(ks * ui + delay, t, v))) * 1e3
 
     return {
-        "n_cid_ui": int(n_cid),
-        "t_cid_meas_ns": float(best_dur * 1e9),
-        "tau_ac_analytical_ns": float(tau_ac * 1e9),
-        "tau_ac_meas_ns": float(tau_meas * 1e9),
-        "v0_plateau_mv": float(v0_est * 1e3),
-        "v_cid_end_mv": float(v_end_cid * 1e3),
-        "blw_peak_mv": float(blw_peak_v * 1e3),
-        "blw_pct": float(100.0 * blw_peak_v / max(v0_est, 1e-9)),
-        "blw_analytical_mv": float(blw_analytical_v * 1e3),
-        "blw_analytical_pct": float(100.0 * (1.0 - math.exp(-t_cid_nom / tau_ac))),
-        "rel_err_pct": float(rel_err_pct),
-        "pre_cid_dc_mv": float(pre_dc * 1e3),
-        "post_cid_dc_shift_mv": float(post_dc_imm * 1e3),
-        "pre_cid_eye_height_mv": float(pre_eye_h * 1e3),
-        "post_cid_eye_height_mv": float(post_eye_imm * 1e3),
-        "post_cid_8ui_eye_height_mv": float(post_eye_h * 1e3),
-        "post_cid_eye_open": bool(post_eye_imm > 0.0),
-        "eye_closure_pct": float(eye_closure_pct),
-        "rx_cm_dc_mv": float(np.mean(v_rx_cm) * 1e3),
-        "tx_swing_pp_mv": float((np.max(v_tx) - np.min(v_tx)) * 1e3),
+        "n_cid_ui": int(k1 - k0),
+        "tau_ac_ns": tau * 1e9,
+        "v0_plateau_mv": v0 * 1e3,
+        "blw_mv": blw * 1e3,
+        "blw_pct": 100.0 * blw / v0,
+        "blw_rc_theory_mv": blw_rc * 1e3,
+        "rel_err_pct": 100.0 * abs(blw - blw_rc) / abs(blw_rc),
+        "pre_cid_margin_mv": margin(v_rx, k0 - 16, k0),
+        "post_cid_margin_mv": margin(v_rx, k1, k1 + 8),
+        "post_cid_margin_without_blw_mv": margin(v_rx + wander, k1, k1 + 8),
+        "rx_cm_dc_mv": float(np.mean(0.5 * (d["RXP"] + d["RXN"])) * 1e3),
     }
 
 

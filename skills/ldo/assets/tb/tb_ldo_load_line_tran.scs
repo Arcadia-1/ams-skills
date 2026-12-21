@@ -23,12 +23,12 @@ parameters \
     vref=0.9 \
     iload_lo=0.2m \
     iload_hi=5m \
-    cload=100p \
-    resr=0.5 \
-    t_ld1=1u \
-    t_ld2=3u \
-    t_ln1=5u \
-    t_stop=7u \
+    cload=2.2u \
+    resr=200m \
+    t_ld1=20u \
+    t_ld2=120u \
+    t_ln1=220u \
+    t_stop=320u \
     tr=10n \
     tf=10n \
     temp_c=27
@@ -57,7 +57,7 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-tran tran stop=t_stop errpreset=conservative
+tran tran stop=t_stop errpreset=conservative maxstep=200n
 
 save VOUT VDD
 saveOptions options save=selected

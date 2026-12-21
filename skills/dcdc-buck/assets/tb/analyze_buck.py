@@ -70,7 +70,7 @@ def _settling_time(
         return 0.0
     last_out = int(outside[-1])
     if last_out + 1 >= len(tw):
-        return float(tw[-1] - t0)
+        return float("nan")  # never settled inside the window
     return float(tw[last_out + 1] - t0)
 
 
@@ -117,7 +117,7 @@ def analyze_efficiency(
         iout_avg = _cycle_avg(t, i_out, t0, t1)
         p_in = _cycle_avg(t, v_in * i_in, t0, t1)
         p_out = _cycle_avg(t, v_out * i_out, t0, t1)
-        p_loss = max(p_in - p_out, 0.0)
+        p_loss = p_in - p_out  # negative means the run had not settled
         eff_pct = (p_out / p_in * 100.0) if p_in > 0.0 else float("nan")
 
         # DCM vs CCM detection over steady-state window
@@ -299,17 +299,17 @@ def analyze_tran(
         "load_overshoot_mv": load_overshoot_mv,
         "t_recover_up_us": t_rec_up * 1e6,
         "t_recover_dn_us": t_rec_dn * 1e6,
-        "t_recover_load_us": max(t_rec_up, t_rec_dn) * 1e6,
+        "t_recover_load_us": float(np.max([t_rec_up, t_rec_dn])) * 1e6,
         "line_step_dev_mv": line_step_dev_mv,
     }
 
 
-def _stb_metrics_from_file(psf_file: Path) -> dict[str, float]:
+def _stb_metrics_from_file(psf_file: Path) -> dict[str, object]:
     d = parse_psf_ascii(psf_file)
     freq = np.real(d["freq"])
-    lg = d["loopGain"]
-    if np.real(lg[0]) < 0.0:
-        lg = -lg
+    # Spectre stb: negative feedback gives Re(loopGain) < 0 at DC
+    negative_feedback = bool(np.real(d["loopGain"][0]) < 0)
+    lg = -d["loopGain"]
     mag_db = 20.0 * np.log10(np.maximum(np.abs(lg), 1e-30))
     phase_deg = np.degrees(np.unwrap(np.angle(lg)))
 
@@ -324,14 +324,18 @@ def _stb_metrics_from_file(psf_file: Path) -> dict[str, float]:
             pm_deg = 180.0 + float(phase_deg[i] + frac * (phase_deg[i + 1] - phase_deg[i]))
             break
 
-    gm_db = float("inf")
-    for i in range(len(phase_deg) - 1):
+    if not negative_feedback:  # margins have no meaning for a positive-feedback loop
+        pm_deg = float("nan")
+
+    gm_db = float("inf") if negative_feedback else float("nan")
+    for i in range(len(phase_deg) - 1 if negative_feedback else 0):
         if phase_deg[i] >= -180.0 > phase_deg[i + 1]:
             frac = (-180.0 - phase_deg[i]) / (phase_deg[i + 1] - phase_deg[i])
             gm_db = -float(mag_db[i] + frac * (mag_db[i + 1] - mag_db[i]))
             break
 
     return {
+        "negative_feedback": negative_feedback,
         "dc_loop_gain_db": float(mag_db[0]),
         "f_crossover_khz": fc_hz * 1e-3 if math.isfinite(fc_hz) else float("nan"),
         "phase_margin_deg": pm_deg,
@@ -351,10 +355,14 @@ def analyze_stb(psf_dir: Path) -> dict[str, object]:
         f = find_single(psf_dir, pats)
         corners[name] = _stb_metrics_from_file(f)
 
-    worst_corner = min(corners, key=lambda k: corners[k]["phase_margin_deg"])
+    # A NaN margin (no crossover, or positive feedback) is the worst case, not a skipped one
+    worst_corner = min(
+        corners,
+        key=lambda k: corners[k]["phase_margin_deg"] if math.isfinite(corners[k]["phase_margin_deg"]) else -math.inf,
+    )
     pm_min = float(corners[worst_corner]["phase_margin_deg"])
     gm_vals = [float(v["gain_margin_db"]) for v in corners.values()]
-    gm_min = float(min(gm_vals))
+    gm_min = float("nan") if any(math.isnan(g) for g in gm_vals) else float(min(gm_vals))
 
     return {
         "corners": corners,
@@ -382,8 +390,8 @@ def analyze_ocp(psf_dir: Path, *, t_sh1: float, t_sh2: float) -> dict[str, objec
     vout_short_mv = float(np.mean(vout[m_sh_settled]) * 1e3)
 
     v_post = _cycle_avg(t, vout, t_end - 5.0e-6, t_end)
-    vout_recover_ok = bool(abs(v_post - v_pre) < 0.02 * abs(v_pre))
     t_recover = _settling_time(t, vout, t_sh2, t_end, v_pre, tol_abs=0.02 * abs(v_pre))
+    vout_recover_ok = bool(abs(v_post - v_pre) < 0.02 * abs(v_pre) and math.isfinite(t_recover))
 
     return {
         "vout_pre_v": v_pre,
@@ -484,7 +492,7 @@ def analyze_deadtime(
         vout_avg = _cycle_avg(t, v_out, t0, t1)
         p_in = _cycle_avg(t, v_in * i_in, t0, t1)
         p_out = _cycle_avg(t, v_out * i_out, t0, t1)
-        p_loss = max(p_in - p_out, 0.0)
+        p_loss = p_in - p_out  # negative means the run had not settled
         eff_pct = (p_out / p_in * 100.0) if p_in > 0.0 else float("nan")
 
         mask = (t >= t0) & (t <= t1)

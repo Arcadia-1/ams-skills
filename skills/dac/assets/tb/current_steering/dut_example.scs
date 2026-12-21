@@ -1,0 +1,19 @@
+// Example circuits: the bundled behavioral 10-bit current-steering DACs. Replace them with
+// your own netlist. r_cell, c_cell, dm_msb, t_skew and sigma_cell set the non-idealities.
+simulator lang=spectre
+ahdl_include "../../va/va_dac_cs_10b.va"
+ahdl_include "../../va/va_dac_cs_dem_10b.va"
+
+subckt dut_cs_dac DIN9 DIN8 DIN7 DIN6 DIN5 DIN4 DIN3 DIN2 DIN1 DIN0 VDD VSS IOUTP IOUTN
+    XDAC (DIN9 DIN8 DIN7 DIN6 DIN5 DIN4 DIN3 DIN2 DIN1 DIN0 VDD VSS IOUTP IOUTN) va_dac_cs_10b \
+        r_cell=1M c_cell=2f t_skew=2p
+ends dut_cs_dac
+
+subckt dut_cs_dac_clk DIN9 DIN8 DIN7 DIN6 DIN5 DIN4 DIN3 DIN2 DIN1 DIN0 CLK VDD VSS IOUTP IOUTN
+    XDAC (DIN9 DIN8 DIN7 DIN6 DIN5 DIN4 DIN3 DIN2 DIN1 DIN0 CLK VSS VDD VSS IOUTP IOUTN) va_dac_cs_dem_10b
+ends dut_cs_dac_clk
+
+subckt dut_cs_dac_dem DIN9 DIN8 DIN7 DIN6 DIN5 DIN4 DIN3 DIN2 DIN1 DIN0 CLK DEM_EN VDD VSS IOUTP IOUTN
+    XDAC (DIN9 DIN8 DIN7 DIN6 DIN5 DIN4 DIN3 DIN2 DIN1 DIN0 CLK DEM_EN VDD VSS IOUTP IOUTN) \
+        va_dac_cs_dem_10b sigma_cell=0.008
+ends dut_cs_dac_dem

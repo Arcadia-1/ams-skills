@@ -1,11 +1,11 @@
 // =============================================================================
-// Process-Independent SerDes Channel TB — Single-Bit Response (SBR) & PRBS Eye
+// Process-Independent SerDes Channel TB: Single-Bit Response (SBR) & PRBS Eye
 // =============================================================================
 // Drives two parallel channel replicas at `bit_rate` (default 10 Gb/s, UI=100 ps):
 //   - Replica A (SBR): isolated 1-UI pulse (`va_prbs_gen mode=2`) -> exact
-//     pre-cursor h_-1, main cursor h0, post-cursors h1..h5, and PDA eye height!
+//     pre-cursor h_-1, main cursor h0, post-cursors h1..h5, and PDA eye height
 //   - Replica B (Eye): PRBS-7 stream (`va_prbs_gen mode=0`) -> folded 1-UI eye
-//     height [mV], eye width [UI / ps], and differential swing!
+//     height [mV], eye width [UI / ps], and differential swing
 //
 // DUT interface contract:
 //   subckt dut_channel INP INN OUTP OUTN VSS

@@ -1,0 +1,29 @@
+// Example circuit: a transistor-level StrongARM latch on the generic models. Replace it with your own netlist.
+simulator lang=spectre
+
+subckt inv_ex A Y VDD VSS
+    parameters wn=0.5u wp=1u
+    MN (Y A VSS VSS) nch w=wn l=50n
+    MP (Y A VDD VDD) pch w=wp l=50n
+ends inv_ex
+
+subckt dut_cmp CMPCK DCMPN DCMPP VDD VIN VIP VSS
+    // Tail, input pair, stacked latch
+    M0  (VS  CMPCK VSS VSS) nch w=4u l=50n
+    M1  (VN1 VIP   VS  VSS) nch w=8u l=50n
+    M2  (VP1 VIN   VS  VSS) nch w=8u l=50n
+    M3  (LM  LP    VN1 VSS) nch w=3u l=50n
+    M4  (LP  LM    VP1 VSS) nch w=3u l=50n
+    M5  (LM  LP    VDD VDD) pch w=3u l=50n
+    M6  (LP  LM    VDD VDD) pch w=3u l=50n
+    // Reset devices
+    M7  (VN1 CMPCK VDD VDD) pch w=1.5u l=50n
+    M8  (VP1 CMPCK VDD VDD) pch w=1.5u l=50n
+    M9  (LM  CMPCK VDD VDD) pch w=1.5u l=50n
+    M10 (LP  CMPCK VDD VDD) pch w=1.5u l=50n
+    // Two inverters per side: both outputs reset to VDD
+    XP1 (LP  LPB   VDD VSS) inv_ex
+    XP2 (LPB DCMPP VDD VSS) inv_ex wn=1u wp=2u
+    XN1 (LM  LMB   VDD VSS) inv_ex
+    XN2 (LMB DCMPN VDD VSS) inv_ex wn=1u wp=2u
+ends dut_cmp

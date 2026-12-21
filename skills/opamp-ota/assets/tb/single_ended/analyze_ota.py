@@ -75,9 +75,9 @@ def analyze_stb(psf_dir: Path, *, vdd: float, cload_pf: float) -> dict[str, floa
     f_stb = find_single(psf_dir, ["stb.stb", "*.stb.stb"])
     d = parse_psf_ascii(f_stb)
     freq = np.real(d["freq"])
-    lg = d["loopGain"]
-    if np.real(lg[0]) < 0:
-        lg = -lg
+    # Spectre stb: negative feedback gives Re(loopGain) < 0 at DC
+    negative_feedback = bool(np.real(d["loopGain"][0]) < 0)
+    lg = -d["loopGain"]
     mag_db = 20.0 * np.log10(np.maximum(np.abs(lg), 1e-30))
     phase_deg = np.degrees(np.unwrap(np.angle(lg)))
 
@@ -94,14 +94,18 @@ def analyze_stb(psf_dir: Path, *, vdd: float, cload_pf: float) -> dict[str, floa
             pm_deg = 180.0 + ph_u
             break
 
-    gm_db = float("inf")
-    for i in range(len(phase_deg) - 1):
+    if not negative_feedback:  # margins have no meaning for a positive-feedback loop
+        pm_deg = float("nan")
+
+    gm_db = float("inf") if negative_feedback else float("nan")
+    for i in range(len(phase_deg) - 1 if negative_feedback else 0):
         if phase_deg[i] >= -180.0 > phase_deg[i + 1]:
             frac = (-180.0 - phase_deg[i]) / (phase_deg[i + 1] - phase_deg[i])
             gm_db = -float(mag_db[i] + frac * (mag_db[i + 1] - mag_db[i]))
             break
 
-    res: dict[str, float] = {
+    res: dict[str, object] = {
+        "negative_feedback": negative_feedback,
         "a0_db": a0_db,
         "ugf_mhz": ugf_hz * 1e-6 if math.isfinite(ugf_hz) else float("nan"),
         "phase_margin_deg": pm_deg,
@@ -163,7 +167,12 @@ def analyze_cmrr_psrr_noise(psf_dir: Path) -> dict[str, float]:
     vn_out = np.real(dn["out"])
     vn_in = np.real(dn["in"]) if "in" in dn else vn_out / np.interp(fn, freq, adm)
 
-    vn_in_rms = math.sqrt(max(trapz(vn_in**2, fn), 0.0))
+    # Input-referred noise is integrated only up to the open-loop unity-gain frequency:
+    # above it the division by a gain below 1 makes the integral meaningless.
+    below_ugf = np.where(adm >= 1.0)[0]
+    f_ugf = float(freq[below_ugf[-1]]) if len(below_ugf) else float(fn[-1])
+    in_band = fn <= f_ugf
+    vn_in_rms = math.sqrt(max(trapz(vn_in[in_band] ** 2, fn[in_band]), 0.0))
     vn_out_rms = math.sqrt(max(trapz(vn_out**2, fn), 0.0))
     bw_hz = max(float(fn[-1] - fn[0]), 1.0)
     vn_out_avg = vn_out_rms / math.sqrt(bw_hz)
@@ -184,7 +193,9 @@ def analyze_cmrr_psrr_noise(psf_dir: Path) -> dict[str, float]:
     res["vn_white_nv_rthz"] = vn_white * 1e9
     res["flicker_corner_khz"] = f_corner * 1e-3 if math.isfinite(f_corner) else float("nan")
     res["vn_out_int_uvrms"] = vn_out_rms * 1e6
-    res["vn_in_int_uvrms"] = vn_in_rms * 1e6
+    res["vn_in_int_to_ugf_uvrms"] = vn_in_rms * 1e6
+    res["f_int_ugf_mhz"] = f_ugf * 1e-6
+    res["f_int_max_mhz"] = float(fn[-1]) * 1e-6
     res["vn_out_avg_nv_rthz"] = vn_out_avg * 1e9
     return res
 
@@ -522,10 +533,19 @@ def analyze_thd_fpbw(psf_dir: Path, *, m_bin: int, f_in: float, n_fft: int = 102
     return out
 
 
+def _ringing_mv(psf_dir: Path, signal, *, t_ramp: float, t_hold: float, t_pre: float) -> float:
+    """Peak-to-peak residue [mV] over the last quarter of the hold phase of the fast ramp."""
+    d = parse_psf_ascii(find_single(psf_dir, ["tran_fast.tran.tran", "tran_fast.tran"]))
+    t = d["time"]
+    t_end = t_pre + t_ramp + t_hold
+    m = (t >= t_end - 0.25 * t_hold) & (t <= t_end - 0.02 * t_hold)
+    return float(np.ptp(signal(d)[m]) * 1e3)
+
+
 def analyze_power_ramp(
     psf_dir: Path, *, vdd: float, t_ramp: float, t_hold: float
 ) -> dict[str, object]:
-    f = find_single(psf_dir, ["*.tran", "tran.tran*"])
+    f = find_single(psf_dir, ["tran.tran.tran", "tran.tran"])
     d = parse_psf_ascii(f)
     t = d["time"]
     vdd_w = d["VDD"]
@@ -544,11 +564,15 @@ def analyze_power_ramp(
     osc_hold = _detect_oscillation(t[m_hold], err[m_hold], thresh_v=2e-3) if np.any(m_hold) else False
     osc_ramp = _detect_oscillation(t[m_act], err[m_act], thresh_v=5e-3) if np.any(m_act) else False
 
+    ringing_mv = _ringing_mv(psf_dir, lambda d: d["VOUT"] - d["VIP"], t_ramp=1e-6, t_hold=4e-6, t_pre=0.1e-6)
+    osc = bool(osc_hold or osc_ramp or ringing_mv > 2.0)
+
     return {
         "settled_err_mv": settled_err_mv,
         "max_active_ramp_dev_mv": max_act_dev_mv,
-        "oscillation_detected": bool(osc_hold or osc_ramp),
-        "pass": bool(not (osc_hold or osc_ramp) and math.isfinite(settled_err_mv) and settled_err_mv <= 10.0),
+        "fast_ramp_residue_mvpp": ringing_mv,
+        "oscillation_detected": osc,
+        "pass": bool(not osc and math.isfinite(settled_err_mv) and settled_err_mv <= 10.0),
     }
 
 
