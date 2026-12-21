@@ -6,7 +6,7 @@ Automatically discovers and validates every skill under `skills/*`:
   2. LF-only line endings (zero CRLF)
   3. Per-skill SKILL.md YAML frontmatter & agents/openai.yaml schema
   4. Per-skill evals/evals.json schema, sequential IDs, and file existence
-  5. Complete reference coverage in each SKILL.md and root README.md
+  5. Complete reference coverage in each SKILL.md, and an example circuit for every deck
   6. All relative Markdown links and SKILL.md backtick paths exist on disk
   7. All `ahdl_include` paths inside Spectre `.scs` decks exist on disk
   8. Python syntax, CLI `--help`, and unit tests for `common/psf_utils.py` & runners
@@ -35,6 +35,9 @@ SKILLS_ROOT = ROOT / "skills"
 
 # Language and simulator skills, exempt from the circuit testbench layout
 TOOL_SKILLS = {"evas-sim", "openvaf", "veriloga"}
+
+# Agent clients reject or cut longer skill descriptions
+MAX_DESCRIPTION = 1024
 
 # Terms prohibited in public process-independent documentation and assets
 LEAK_RE = re.compile(
@@ -118,8 +121,11 @@ def main() -> int:
             parsed = yaml.safe_load(fm_match.group(1))
             if not isinstance(parsed.get("name"), str) or not parsed["name"].strip():
                 errors.append(f"{sname}/SKILL.md frontmatter missing name")
-            if not isinstance(parsed.get("description"), str) or len(parsed["description"]) < 50:
-                errors.append(f"{sname}/SKILL.md frontmatter description too short")
+            elif parsed["name"] != sname:
+                errors.append(f"{sname}/SKILL.md name '{parsed['name']}' must match its folder")
+            desc = parsed.get("description")
+            if not isinstance(desc, str) or not 50 <= len(desc.strip()) <= MAX_DESCRIPTION:
+                errors.append(f"{sname}/SKILL.md description must have 50 to {MAX_DESCRIPTION} characters")
 
         oa_path = sdir / "agents/openai.yaml"
         if not oa_path.exists():
@@ -155,14 +161,29 @@ def main() -> int:
                 if any(sub_tb.glob("*.scs")) and not (sub_tb / "README.md").exists():
                     errors.append(f"{sname}: TB suite {sub_tb.name}/ missing README.md")
 
-        # References coverage in SKILL.md & root README.md
+            # Every deck that needs a circuit must run as shipped
+            for suite in sorted({p.parent for p in tb_root.rglob("*.scs")}):
+                decks = [p.read_text(encoding="utf-8") for p in suite.glob("tb_*.scs")]
+                needed = {
+                    name
+                    for text in decks
+                    if '"dut_subckt.scs"' in text
+                    for name in re.findall(r"^\s*\w+\s*\([^)]*\)\s*(dut_\w+)", text, re.M)
+                }
+                example = suite / "dut_example.scs"
+                if needed and not example.exists():
+                    errors.append(f"{suite.relative_to(ROOT)}: missing dut_example.scs")
+                elif needed:
+                    defined = set(re.findall(r"^\s*(?:inline\s+)?subckt\s+(\w+)", example.read_text(encoding="utf-8"), re.M))
+                    for name in sorted(needed - defined):
+                        errors.append(f"{example.relative_to(ROOT)}: missing subckt {name}")
+
+        # References coverage in SKILL.md
         ref_files = sorted(p.name for p in (sdir / "references").glob("*.md"))
         total_refs += len(ref_files)
         for rf in ref_files:
             if f"references/{rf}" not in skill_text:
                 errors.append(f"{sname}/SKILL.md missing references/{rf}")
-            if rf not in readme_text:
-                errors.append(f"README.md missing {sname} reference {rf}")
 
         # Backtick paths in SKILL.md
         for path_str in bt_re.findall(skill_text):

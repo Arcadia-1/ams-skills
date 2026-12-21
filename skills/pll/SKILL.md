@@ -1,5 +1,5 @@
 ---
-name: pll-skill
+name: pll
 description: >
   Process-independent PLL engineering guide and Spectre verification toolkit
   covering Integer-N CP-PLL, Fractional-N Delta-Sigma (MASH 1-1-1) PLL, and

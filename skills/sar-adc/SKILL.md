@@ -1,5 +1,5 @@
 ---
-name: sar-adc-skill
+name: sar-adc
 description: >
   Process-independent SAR ADC engineering guide and verification toolkit.
   Covers SAR ADC system architecture, CDAC charge redistribution and switching

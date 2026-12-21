@@ -1,5 +1,5 @@
 ---
-name: bandgap-skill
+name: bandgap
 description: >
   Process-independent Bandgap Voltage Reference (BGR) design guide and Spectre
   verification toolkit. Covers classic Kuijk/Brokaw (~1.22 V) and Banba sub-1 V

@@ -1,5 +1,5 @@
 ---
-name: serdes-skill
+name: serdes
 description: >
   Process-independent high-speed Wireline / SerDes IC design guide and Spectre X
   verification toolkit. Covers end-to-end NRZ/PAM4 link budgets, causal lossy

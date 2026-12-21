@@ -1,5 +1,5 @@
 ---
-name: dac-skill
+name: dac
 description: >
   Process-independent Digital-to-Analog Converter (DAC) design guide and Spectre
   verification toolkit. Covers Current-Steering DACs (segmented thermometer +

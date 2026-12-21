@@ -1,5 +1,5 @@
 ---
-name: opamp-ota-skill
+name: opamp-ota
 description: >
   Process-independent OpAmp & OTA design guide and Spectre X signoff toolkit.
   Covers single-ended and fully differential topologies (5T OTA, telescopic

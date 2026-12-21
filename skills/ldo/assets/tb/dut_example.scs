@@ -1,0 +1,11 @@
+// Example circuit: the bundled behavioral LDO. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../va/va_ldo_signoff.va"
+
+subckt dut_ldo VDD VREF VOUT FB_IN VSS
+    XLDO (VDD VREF VDD VOUT FB_IN VSS) va_ldo_signoff
+ends dut_ldo
+
+subckt dut_ldo_en VDD VREF EN VOUT FB_IN VSS
+    XLDO (VDD VREF EN VOUT FB_IN VSS) va_ldo_signoff
+ends dut_ldo_en

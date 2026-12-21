@@ -1,5 +1,5 @@
 ---
-name: ldo-skill
+name: ldo
 description: >
   Process-independent LDO linear voltage regulator design guide and industrial
   Spectre verification toolkit. Covers external-cap PMOS-pass, output-capacitorless
