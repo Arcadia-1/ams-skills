@@ -6,9 +6,13 @@
 //   f_target = f_ref * (n_int + k_frac / 2^m_bits)
 //   Default: 50 MHz * (20 + 13/128) = 1.005078125 GHz
 //
-// Measures exact cycle-counted steady-state frequency error [ppm], VCTRL DSM
-// quantization ripple, and steady-state output period jitter (enabling direct
-// A/B comparison of matched CP vs. mismatched CP noise folding!).
+// Measures cycle-counted steady-state frequency error [ppm], VCTRL ripple, and
+// the spectrum of the output edge times inside the loop bandwidth. Folded
+// Delta-Sigma noise shows up there, not in period jitter. The run has no device
+// noise, so everything it reports is deterministic.
+//
+// The steady-state window (last 10.24 us) holds two full repeats of the default
+// seeded 7-bit pattern (256 reference cycles each).
 //
 // DUT interface contract (5-pin Fractional-N PLL core):
 //   subckt dut_frac_n_pll FREF OUTP OUTN VCTRL VDD VSS
@@ -25,7 +29,7 @@ parameters \
     vdd=0.9 \
     f_ref=50M \
     vctrl_init=0.30 \
-    t_stop=10u \
+    t_stop=16u \
     tr=15p \
     tf=15p \
     temp_c=27
@@ -46,7 +50,7 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-tran tran stop=t_stop errpreset=moderate
+tran tran stop=t_stop errpreset=conservative
 
 save VCTRL F_INST OUTP
 saveOptions options save=selected

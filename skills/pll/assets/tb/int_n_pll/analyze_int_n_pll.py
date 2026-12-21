@@ -146,7 +146,7 @@ def analyze_lock(
         "vctrl_mean_v": vctrl_mean,
         "vctrl_ripple_pp_mv": vctrl_ripple_pp * 1e3,
         "est_ref_spur_dbc": ref_spur_dbc,
-        "period_jitter_ps": per_jit_ps,
+        "det_period_jitter_ps": per_jit_ps,
     }
 
 

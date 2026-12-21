@@ -1,0 +1,11 @@
+// Example circuit: transistor Pierce inverter, current-limited by RLIM so the crystal is not overdriven.
+// Replace it with your own netlist.
+simulator lang=spectre
+
+subckt dut_xo_amp XI XO VDD VSS
+    RLIM (VDD VDDI) resistor  r=6k
+    CBYP (VDDI VSS) capacitor c=30p
+    MN   (XO XI VSS  VSS)  nch w=16u l=0.3u
+    MP   (XO XI VDDI VDDI) pch w=36u l=0.3u
+    RFB  (XI XO) resistor r=1M
+ends dut_xo_amp

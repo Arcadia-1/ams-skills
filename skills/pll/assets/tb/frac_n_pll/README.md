@@ -1,17 +1,18 @@
-# Process-Independent Fractional-N $\Delta\Sigma$ PLL Testbench (Spectre)
+# Fractional-N PLL deck
 
-Standalone Spectre testbench and analyzer for verifying Fractional-N MASH 1-1-1 CP-PLLs (3rd-order passive loop filter, fractional locking accuracy, $\Delta\Sigma$ control-voltage ripple, and CP mismatch noise-folding comparison).
+Verify a PLL with a MASH 1-1-1 divider in closed loop. Set `mismatch=0.05` in the example to see noise folding.
 
-## Files
-
-- **`tb_frac_n_pll_lock.scs`** — Runs closed-loop fractional locking (default `f_ref = 50 MHz`, `N_eff = 20 + 13/128 = 20.1015625` $\to$ `1.005078125 GHz`).
-- **`analyze_frac_n_pll.py`** — Extracts exact cycle-counted locked frequency, ppm error, `VCTRL` $\Delta\Sigma$ ripple (pp/rms), period jitter, and cycle-to-cycle jitter.
-
-## DUT Interface Contract
+| Deck | Measures | Analyzer |
+|---|---|---|
+| `tb_frac_n_pll_lock.scs` | Average ratio, ripple, in-band jitter and largest tone | `analyze_frac_n_pll.py` |
 
 ```spectre
 subckt dut_frac_n_pll FREF OUTP OUTN VCTRL VDD VSS
-    // Phase 1: va_pfd + va_cp + 3rd-order filter (R1/C1/C2/R3/C3) + va_vco + va_mmd_mash111
-    // Phase 3/4: swap individual blocks to transistor subcircuits
-ends dut_frac_n_pll
 ```
+
+```bash
+python3 common/run_deck.py skills/pll/assets/tb/frac_n_pll/tb_frac_n_pll_lock.scs
+python3 skills/pll/assets/tb/frac_n_pll/analyze_frac_n_pll.py WORK/decks/tb_frac_n_pll_lock/assets/tb/frac_n_pll/raw
+```
+
+Example: -0.09 ppm error, 0.51 ps in-band jitter with matched currents, 3.4 ps with 5% mismatch.

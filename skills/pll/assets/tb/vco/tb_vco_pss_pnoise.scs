@@ -1,14 +1,14 @@
 // =============================================================================
 // Process-Independent VCO Testbench — Autonomous Oscillator PSS + PNOISE
 // =============================================================================
-// Measures in a single Spectre RF (+aps) run:
+// Measures in a single Spectre RF run:
 //   - Exact free-running oscillation frequency f0 [Hz] and swing
 //   - Average DC supply power P_DC [mW]
 //   - Single-sideband PM phase noise L(df) [dBc/Hz] from 1 kHz to 100 MHz
 //   - VCO FoM = -L(df) + 20*log10(f0/df) - 10*log10(P_mW) [dBc/Hz]
 //   - Integrated RMS phase jitter [fs] over configurable offset band
 //
-// Run with Spectre `+aps` (required for `pnoisemethod=fullspectrum`).
+// `pnoisemethod=fullspectrum` needs a Spectre X preset or `+aps`.
 //
 // DUT interface contract:
 //   subckt dut_vco VCTRL OUTP OUTN VDD VSS

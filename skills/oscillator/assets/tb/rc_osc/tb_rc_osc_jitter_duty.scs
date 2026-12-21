@@ -1,10 +1,11 @@
 // =============================================================================
 // Process-Independent RC Relaxation Oscillator TB — Period/C2C Jitter & Duty Cycle
 // =============================================================================
-// Long steady-state transient (> 450 cycles at 16 MHz) with thermal/comparator
-// jitter enabled in the DUT (run with Spectre X `+preset=cx`).
+// Long steady-state transient (> 450 cycles at 16 MHz) with transient noise on, so
+// the device noise of a transistor DUT reaches the jitter result. Set noise_fmax
+// above the comparator bandwidth; the time step follows as about 0.5/noise_fmax.
 //
-// Measures exact edge-crossing statistics:
+// Measures edge-crossing statistics:
 //   - Mean oscillation frequency f_mean_mhz and period t_per_mean_ns
 //   - RMS period jitter [ps], peak-to-peak period jitter [ps], and C2C jitter [ps]
 //   - Mean duty cycle [%] and |duty - 50%| error [%]
@@ -25,6 +26,7 @@ parameters \
     trim_code=16 \
     cload=100f \
     t_stop=30u \
+    noise_fmax=1G \
     temp_c=27
 
 VSUP   (VDD   0) vsource dc=vdd       type=dc
@@ -39,7 +41,7 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-5 vabstol=1e-8 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-tran_jit tran stop=t_stop errpreset=conservative
+tran_jit tran stop=t_stop errpreset=conservative noisefmax=noise_fmax noiseseed=1
 
 save OUT VDD VSUP:p
 saveOptions options save=selected

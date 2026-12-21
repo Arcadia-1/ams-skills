@@ -170,7 +170,7 @@ def analyze_trim_startup(
 ) -> dict[str, object]:
     """Extract 5-bit trim linearity/range and EN cold-startup settling from tb_rc_osc_trim_startup.scs."""
     if codes is None:
-        codes = [0, 4, 8, 12, 16, 20, 24, 31]
+        codes = [0, 4, 7, 8, 12, 15, 16, 20, 23, 24, 31]
 
     trim_rows: list[dict[str, float | int]] = []
     for idx, code in enumerate(codes):
@@ -242,6 +242,8 @@ def analyze_trim_startup(
         "trim_range_pct": trim_range_pct,
         "trim_half_range_pct": 0.5 * trim_range_pct,
         "trim_step_pct_per_lsb": float(np.mean(step_per_lsb)),
+        "trim_step_min_pct_per_lsb": float(np.min(np.abs(step_per_lsb))),
+        "trim_step_max_pct_per_lsb": float(np.max(np.abs(step_per_lsb))),
         "monotonic": monotonic,
         "f_startup_settled_mhz": f_ss * 1e-6,
         "t_startup_1pct_us": t_startup_1pct_us,
@@ -313,7 +315,7 @@ def main(argv: list[str] | None = None) -> int:
     p_ts = sub.add_parser("trim_startup", help="Extract trim linearity & cold startup from tb_rc_osc_trim_startup.scs")
     p_ts.add_argument("psf_dir", type=Path)
     p_ts.add_argument("--t-en", type=float, default=200.0e-9)
-    p_ts.add_argument("--codes", type=str, default="0,4,8,12,16,20,24,31")
+    p_ts.add_argument("--codes", type=str, default="0,4,7,8,12,15,16,20,23,24,31")
 
     p_jd = sub.add_parser("jitter_duty", help="Extract RMS/C2C jitter, duty cycle & rise/fall from tb_rc_osc_jitter_duty.scs")
     p_jd.add_argument("psf_dir", type=Path)

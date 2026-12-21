@@ -8,7 +8,7 @@
 //
 // Default worked example (matches references/integer-n-pll.md):
 //   f_ref=50 MHz, N=20, I_cp=100 uA, K_VCO=200 MHz/V, R1=13.5k, C1=22p, C2=1.7p
-//   -> f_u ~= 2.0 MHz, PM ~= 60 deg!
+//   -> f_u ~= 2.0 MHz, PM ~= 60 deg
 //   To enable 3rd-order Frac-N filter, set r3=30k, c3=0.4p.
 // =============================================================================
 

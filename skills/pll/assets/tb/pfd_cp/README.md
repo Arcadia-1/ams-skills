@@ -1,30 +1,20 @@
-# Process-Independent PFD + Charge Pump Testbench Suite (Spectre)
+# PFD and charge-pump decks
 
-Standalone, PDK-agnostic Spectre testbenches for characterizing tri-state PFD + charge-pump linearity, dead-zone behavior, DC output compliance headroom, and UP/DN current matching.
+Characterize the phase detector and pump. The example is a behavioral PFD with a transistor pump.
 
-## Files
-
-| File | Analysis | Key Metrics |
+| Deck | Measures | `analyze_pfd_cp.py` mode |
 |---|---|---|
-| `tb_pfd_cp_transfer.scs` | Beat-sweep transient (`t(FDIV) - t(FREF)` across `[-2 ns, +2 ns]`) at fixed `vctrl_dc` | `i_up_ua`, `i_dn_ua`, `mismatch_pct`, `kd_ua_per_rad`, `q_at_zero_fc`, `dead_zone_free` |
-| `tb_cp_compliance_mismatch.scs` | Dual DC sweep (`dc_up` & `dc_dn` via `alter`, `V_CP = 0 .. VDD`) on isolated `dut_cp` | `i_up_mid_ua`, `i_dn_mid_ua`, `mismatch_max/mean_pct` in `[v_comp_lo, v_comp_hi]`, `ro_up/dn_kohm`, 10%-drop `[v_comp_min_eff, v_comp_max_eff]` |
-| `analyze_pfd_cp.py` | Standalone PSF ASCII analyzer (`transfer` and `compliance` modes; legacy bare `<psf_dir>` aliases `transfer`) | JSON summary |
+| `tb_pfd_cp_transfer.scs` | Gain, Up/Down mismatch, dead zone in 5 ps steps | `transfer` |
+| `tb_cp_compliance_mismatch.scs` | Mismatch, output resistance, compliance range | `compliance` |
 
-## DUT Interface Contracts
-
-Provide `models_corner.scs` (your PDK or repo-root `common/models_generic_bsim4.scs`) and `dut_subckt.scs`:
-
-### Combined PFD + CP (`tb_pfd_cp_transfer.scs`)
 ```spectre
 subckt dut_pfd_cp FREF FDIV IOUT VDD VSS
-    // instantiate your transistor PFD + CP (or wrap ../../va/va_pfd.va + ../../va/va_cp.va)
-ends dut_pfd_cp
+subckt dut_cp UP DN IOUT VDD VSS  // compliance deck
 ```
 
-### Isolated Charge Pump (`tb_cp_compliance_mismatch.scs`)
-```spectre
-subckt dut_cp UP DN IOUT VDD VSS
-    // instantiate your transistor cascode CP (e.g., matched wide-swing BSIM4 cascode)
-    // or wrap ../../va/va_cp.va for behavioral compliance closure
-ends dut_cp
+```bash
+python3 common/run_deck.py skills/pll/assets/tb/pfd_cp/tb_pfd_cp_transfer.scs
+python3 skills/pll/assets/tb/pfd_cp/analyze_pfd_cp.py transfer WORK/decks/tb_pfd_cp_transfer/assets/tb/pfd_cp/raw
 ```
+
+Example: 99 uA, -0.5% mismatch at mid-supply, lowest local slope 99% of nominal, no dead zone.

@@ -214,9 +214,18 @@ def analyze_startup(
                 )
 
     oscillating = bool(v_xi_pp > 0.1 and f_osc_mhz > 0.0)
+    # Drive level is only valid once the envelope has stopped growing or decaying
+    m_a = (t >= 0.80 * t_end) & (t < 0.85 * t_end)
+    m_b = t >= 0.95 * t_end
+    pp_a = float(np.max(i_mot[m_a]) - np.min(i_mot[m_a]))
+    pp_b = float(np.max(i_mot[m_b]) - np.min(i_mot[m_b]))
+    env_drift_pct = 100.0 * (pp_b - pp_a) / max(pp_b, 1e-15)
+    settled = bool(oscillating and abs(env_drift_pct) < 2.0)
     t_start_sim_us = t_start_90_sim_s * 1e6
     return {
         "oscillating": oscillating,
+        "envelope_drift_pct": env_drift_pct,
+        "envelope_settled": settled,
         "f_osc_mhz": f_osc_mhz,
         "v_xi_pp_v": v_xi_pp,
         "v_xo_pp_v": v_xo_pp,
@@ -224,7 +233,7 @@ def analyze_startup(
         "p_xtal_uw": p_xtal_uw,
         "p_xtal_rms_uw": p_xtal_rms_uw,
         "max_drive_spec_uw": max_drive_uw,
-        "drive_level_pass": bool(oscillating and p_xtal_uw <= max_drive_uw),
+        "drive_level_pass": bool(settled and p_xtal_uw <= max_drive_uw),
         "duty_cycle_pct": duty_pct,
         "q_scale": q_scale,
         "t_startup_90pct_sim_us": t_start_sim_us,
@@ -244,7 +253,7 @@ def analyze_pullability(
     c_loads_pf: list[float] | None = None,
     min_margin: float = 5.0,
 ) -> dict[str, object]:
-    """Extract per-code exact oscillation frequency, ppm pull range, and worst startup margin."""
+    """Extract per-code startup margin (ac) and steady-state frequency and pull (pss)."""
     ac_files = sorted(psf_dir.glob("ac_c*.ac*"), key=_ac_code_key)
     # Deduplicate if both .ac and .ac.ac matched (prefer exact match)
     dedup: dict[int, Path] = {}
@@ -281,7 +290,7 @@ def analyze_pullability(
         z_m = z_loop - z_in
 
         im_loop = np.imag(z_loop)
-        # Find upward zero crossing Im{Z_loop(f_osc)} = 0
+        # Upward zero crossing of Im{Z_loop}: resonance with the small-signal startup gm
         f_osc = float("nan")
         for i in range(len(im_loop) - 1):
             if im_loop[i] <= 0.0 < im_loop[i + 1]:
@@ -297,12 +306,23 @@ def analyze_pullability(
         r_neg_osc = float(np.interp(f_osc, freq, -np.real(z_in)))
         rm_osc = float(np.interp(f_osc, freq, np.real(z_m)))
         margin_x = r_neg_osc / max(rm_osc, 1e-12)
+
+        # Steady-state frequency from harmonic balance
+        m_code = re.search(r"ac_c(\d+)", pf.name)
+        assert m_code is not None
+        pss = parse_psf_ascii(find_single(psf_dir, [f"pss_c{m_code.group(1)}.td.pss"]))
+        f_ss = 1.0 / float(pss["time"][-1] - pss["time"][0])
+        v_xi_pp = float(np.max(pss["XI"]) - np.min(pss["XI"]))
+        if v_xi_pp < 0.05:
+            raise RuntimeError(f"pss_c{m_code.group(1)} converged to a dead circuit ({v_xi_pp:.2e} Vpp)")
         rows.append(
             {
                 "code": code_idx,
                 "c_load_pin_pf": float(cl_pin),
                 "c_l_eff_pf": 0.5 * float(cl_pin),
-                "f_osc_mhz": f_osc * 1e-6,
+                "f_osc_mhz": f_ss * 1e-6,
+                "f_small_signal_mhz": f_osc * 1e-6,
+                "v_xi_pp_v": v_xi_pp,
                 "r_neg_ohm": r_neg_osc,
                 "rm_ohm": rm_osc,
                 "startup_margin_x": margin_x,
@@ -326,6 +346,7 @@ def analyze_pullability(
     monotonic = bool(np.all(np.diff(freqs) < 0.0) or np.all(np.diff(freqs) > 0.0))
     slope_ppm_per_pf = float(np.polyfit(cl_eff, df_arr, 1)[0])
     worst_margin = float(np.min(margins))
+    f_small = [float(r["f_small_signal_mhz"]) for r in rows]
 
     return {
         "n_codes": int(len(rows)),
@@ -334,6 +355,7 @@ def analyze_pullability(
         "f_max_mhz": f_max,
         "pull_range_ppm": pull_range_ppm,
         "pull_half_range_ppm": 0.5 * pull_range_ppm,
+        "pull_small_signal_ppm": (max(f_small) - min(f_small)) / f_nom_mhz * 1e6,
         "trim_step_ppm": float(np.mean(steps_ppm)),
         "pullability_ppm_per_pf": slope_ppm_per_pf,
         "monotonic": monotonic,

@@ -16,25 +16,25 @@
     {
       "id": 3,
       "prompt": "My 24 MHz 1.8 V CMOS Pierce XO swings rail-to-rail at 1.8 Vpp on XI with CL1=CL2=16 pF, C0=2 pF, and Rm=40 Ohm. Compute the crystal drive power P_xtal and recommend two ways to bring it safely below 100 uW.",
-      "expected_output": "Should compute Im_pk ~= w*(C0+CL1)*V_XI,pk ~= 1.508e8*18p*0.9 ~= 2.44 mA (or ~2.6 mA with parasitics) -> P_xtal = 0.5*Im_pk^2*Rm ~= 119-135 uW (> 100 uW reliability limit), and recommend adding a series drive-limiting resistor Rd between XO_INT and XO (forming a voltage divider with CL2) or using an amplitude-regulated / current-starved sustaining core (e.g. supply-limiting RLIM or ALC loop).",
+      "expected_output": "Should compute the motional current including the full XI-to-XO swing across C0: Im_pk ~= w*(C1+2*C0)*V_XI,pk ~= 1.508e8*20p*0.9 ~= 2.7 mA -> P_xtal = 0.5*Im_pk^2*Rm ~= 147 uW (> 100 uW limit; using C1+C0 gives 119 uW and is about 20% low), and recommend an amplitude-regulated or current-starved sustaining core (e.g. supply-limiting RLIM or ALC loop) or a series drive-limiting resistor Rd between XO_INT and XO, followed by a new negative-resistance check because Rd lowers the margin.",
       "files": ["references/crystal-oscillator-xo.md", "assets/tb/xo/tb_xo_startup_drive.scs"]
     },
     {
       "id": 4,
       "prompt": "Why did my Spectre X (+preset=cx) transient simulation of a 24 MHz Pierce crystal oscillator fail to start up even though AC analysis showed 9x negative-resistance margin, and why did setting ic= on the motional inductor Lm blow up to >200 V?",
-      "expected_output": "Should explain both pitfalls from references/simulation-and-verification.md: (1) Spectre X +preset=cx forces method=gear2only and overrides maxstep, introducing Gear-2 numerical damping that kills high-Q resonators — run tb_xo_startup_drive.scs with +aps and method=traponly + maxstep <= T0/40; (2) setting ic= on series LM next to DC-blocking CM forces DC inductor current into gmin (1e-12 S), charging the internal node to hundreds of volts — use a brief zero-DC AC current kick pulse IKICK instead.",
+      "expected_output": "Should explain both pitfalls from references/simulation-and-verification.md: (1) Spectre X +preset=cx forces method=gear2only and overrides maxstep, introducing Gear-2 numerical damping that kills high-Q resonators — run tb_xo_startup_drive.scs with -preset_override (as common/run_deck.py does) or +aps, and method=traponly + maxstep <= T0/40; (2) setting ic= on series LM next to DC-blocking CM forces DC inductor current into gmin (1e-12 S), charging the internal node to hundreds of volts — use a brief zero-DC AC current kick pulse IKICK instead.",
       "files": ["references/simulation-and-verification.md", "assets/tb/xo/tb_xo_startup_drive.scs"]
     },
     {
       "id": 5,
-      "prompt": "How do I sweep a Pierce XO's on-chip load-capacitor trim bank (CL1=CL2) to extract exact ppm pullability, monotonicity, and worst-case startup margin without running slow full-Q transients?",
-      "expected_output": "Should point to assets/tb/xo/tb_xo_pullability_cload.scs and analyze_xo.py pullability: insert a 1 V AC loop probe VTEST in series with the full-Q (q_scale=1) motional arm RM-LM-CM (zero DC perturbation), alter c_load across trim codes, solve Im{Z_loop(f_osc)}=0 to < 0.01 ppm, and verify both negative pullability S_pull = -Cm/(2*(C0+CL)^2) and worst_startup_margin_x >= 5x at max CL.",
+      "prompt": "How do I sweep a Pierce XO's on-chip load-capacitor trim bank (CL1=CL2) to extract ppm pullability, monotonicity, and worst-case startup margin without running slow full-Q transients?",
+      "expected_output": "Should point to assets/tb/xo/tb_xo_pullability_cload.scs and analyze_xo.py pullability: insert a 1 V AC loop probe VTEST in series with the full-Q (q_scale=1) motional arm RM-LM-CM (zero DC perturbation), alter c_load across trim codes, take the frequency of each code from the harmonic-balance pss run (the zero of Im{Z_loop} uses the startup gm and overstates the pull, about 2x in the example), and verify both the slope S_pull = -Cm/(2*(C0+CL)^2) and worst_startup_margin_x >= 5x at max CL.",
       "files": ["references/crystal-oscillator-xo.md", "references/simulation-and-verification.md", "assets/tb/xo/tb_xo_pullability_cload.scs"]
     },
     {
       "id": 6,
       "prompt": "How should I set up Spectre RF PSS + PNOISE on a Q = 27,600 quartz crystal oscillator so it converges in seconds without degrading phase-noise accuracy?",
-      "expected_output": "Should point to assets/tb/xo/tb_xo_pss_pnoise.scs and analyze_xo.py pss_pnoise: NEVER Q-scale during PSS/PNOISE (since Leeson L(df) scales as 1/Q^2, 20x Q-scaling adds +26 dB false phase noise!), keep q_scale=1, run autonomous Harmonic-Balance PSS with flexbalance=yes oscic=lin (+aps) and relative PM pnoise (10 Hz - 1 MHz), and verify non-minimum L in the Pierce inverter to suppress 1/f^3 close-in phase noise.",
+      "expected_output": "Should point to assets/tb/xo/tb_xo_pss_pnoise.scs and analyze_xo.py pss_pnoise: NEVER Q-scale during PSS/PNOISE (since Leeson L(df) scales as 1/Q^2, 20x Q-scaling adds +26 dB false phase noise!), keep q_scale=1, run autonomous Harmonic-Balance PSS with flexbalance=yes oscic=lin (Spectre X preset or +aps) and relative PM pnoise (10 Hz - 1 MHz), and verify non-minimum L in the Pierce inverter to suppress 1/f^3 close-in phase noise.",
       "files": ["references/crystal-oscillator-xo.md", "references/simulation-and-verification.md", "assets/tb/xo/tb_xo_pss_pnoise.scs"]
     },
     {
@@ -52,13 +52,13 @@
     {
       "id": 9,
       "prompt": "How do I verify a 5-bit digital frequency trim bank and EN rising-edge cold startup settling time (within +/-1% of steady-state frequency) for a 16 MHz RC relaxation oscillator in Spectre?",
-      "expected_output": "Should point to assets/tb/rc_osc/tb_rc_osc_trim_startup.scs and analyze_rc_osc.py trim_startup: Part A sweeps VTRIM across 8 codes (0..31) extracting trim_range_pct (~+/-18%), step %/LSB, and monotonicity; Part B pulses EN from 0 to VDD measuring shutdown leakage i_shdn_na, first_cycle_err_pct, t_startup_1pct_us, startup_cycles_to_1pct, and active i_dd_ua, and recommend masking the first 4-8 cycles from digital logic.",
+      "expected_output": "Should point to assets/tb/rc_osc/tb_rc_osc_trim_startup.scs and analyze_rc_osc.py trim_startup: Part A sweeps VTRIM across 11 codes including 7-8, 15-16 and 23-24 extracting trim_range_pct (~+/-18%), step %/LSB, and monotonicity; Part B pulses EN from 0 to VDD measuring shutdown leakage i_shdn_na, first_cycle_err_pct, t_startup_1pct_us, startup_cycles_to_1pct, and active i_dd_ua, and recommend masking the first 4-8 cycles from digital logic.",
       "files": ["references/rc-relaxation-oscillator.md", "references/simulation-and-verification.md", "assets/tb/rc_osc/tb_rc_osc_trim_startup.scs"]
     },
     {
       "id": 10,
       "prompt": "In a 16 MHz RC relaxation oscillator, how are RMS period jitter and cycle-to-cycle (C2C) jitter related for white thermal noise, what does it cost in power to cut jitter by 2x, and how do I measure both in Spectre?",
-      "expected_output": "Should derive sigma_T,per = (T_per/sqrt(2))*(sigma_v/V_th) and sigma_T,c2c = sqrt(2)*sigma_T,per (~1.414x) for uncorrelated white noise (explaining that ratio << 1.414 indicates low-frequency 1/f or supply ripple modulation), note that halving RMS jitter costs 4x power, and point to assets/tb/rc_osc/tb_rc_osc_jitter_duty.scs + analyze_rc_osc.py jitter_duty over >= 400 cycles.",
+      "expected_output": "Should derive sigma_T,per = (T_per/sqrt(2))*(sigma_v/V_th) and sigma_T,c2c = sqrt(2)*sigma_T,per (~1.414x) for uncorrelated white noise (explaining that ratio << 1.414 indicates low-frequency 1/f or supply ripple modulation, and that ping-pong mismatch does not change the ratio), note that halving RMS jitter costs 4x power, and point to assets/tb/rc_osc/tb_rc_osc_jitter_duty.scs + analyze_rc_osc.py jitter_duty over >= 400 cycles with transient noise enabled.",
       "files": ["references/rc-relaxation-oscillator.md", "references/simulation-and-verification.md", "assets/tb/rc_osc/tb_rc_osc_jitter_duty.scs"]
     },
     {

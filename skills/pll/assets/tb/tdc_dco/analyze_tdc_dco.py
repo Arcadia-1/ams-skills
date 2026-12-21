@@ -36,39 +36,48 @@ def analyze_tdc(psf_dir: Path, *, dt_step: float, n_half: int) -> dict[str, obje
     codes = codes[:n_expected]
     dts = (np.arange(n_expected, dtype=float) - n_half) * dt_step
 
-    slope, intercept = np.polyfit(dts, codes, 1)  # codes per second
-    t_res_meas = 1.0 / slope if abs(slope) > 1e-3 else float("nan")
-    offset_s = -intercept / slope if abs(slope) > 1e-3 else float("nan")
-    ideal_codes = slope * dts + intercept
-    inl = codes - ideal_codes
+    # Code edges: first offset at which the output reaches each code
+    codes = np.rint(codes)
     steps = np.diff(codes)
-    ideal_step = slope * dt_step
-    dnl = steps / ideal_step - 1.0 if abs(ideal_step) > 1e-9 else np.zeros_like(steps)
+    levels = np.arange(int(codes[0]) + 1, int(codes[-1]) + 1)
+    if len(levels) < 4:
+        raise RuntimeError(f"Sweep covers only {len(levels) + 1} codes; widen it")
+    edges = np.asarray([dts[int(np.argmax(codes >= k))] for k in levels]) - 0.5 * dt_step
+    t_res = float((edges[-1] - edges[0]) / (len(edges) - 1))
+    dnl = np.diff(edges) / t_res - 1.0
+    fit = np.polyfit(levels, edges, 1)
+    inl = (edges - np.polyval(fit, levels)) / t_res
 
     return {
         "n_pts": int(n_expected),
-        "t_res_meas_ps": float(t_res_meas * 1e12),
-        "offset_ps": float(offset_s * 1e12),
+        "t_res_meas_ps": t_res * 1e12,
+        "offset_ps": float(np.polyval(fit, 0.5)) * 1e12,  # center of code 0
         "code_min": float(np.min(codes)),
         "code_max": float(np.max(codes)),
         "dnl_abs_max_lsb": float(np.max(np.abs(dnl))),
         "inl_abs_max_lsb": float(np.max(np.abs(inl))),
-        "monotonic": bool(np.all(steps >= -1e-6)),
+        "dnl_inl_resolution_lsb": dt_step / t_res,
+        "missing_codes": int(np.sum(np.diff(edges) < 0.5 * dt_step)),
+        "monotonic": bool(np.all(steps >= 0)),
     }
 
 
-def analyze_dco(psf_dir: Path) -> dict[str, object]:
-    f = find_single(psf_dir, ["*.tran", "tran.tran*"])
-    d = parse_psf_ascii(f)
+def _dco_points(psf_file: Path) -> tuple[np.ndarray, np.ndarray]:
+    d = parse_psf_ascii(psf_file)
     _, ftw, finst_ghz = extract_uniform_strobe(d["time"], d["FTW"], d["F_INST"])
-    finst = finst_ghz * 1e9  # va_phase_err_mon outputs GHz (freq_scale=1e-9)
     if len(ftw) < 2:
-        raise RuntimeError(f"Expected >= 2 strobed DCO points, got {len(ftw)}")
+        raise RuntimeError(f"Expected >= 2 strobed points in {psf_file.name}, got {len(ftw)}")
+    return ftw, finst_ghz * 1e9  # va_phase_err_mon outputs GHz (freq_scale=1e-9)
 
+
+def analyze_dco(psf_dir: Path) -> dict[str, object]:
+    ftw, finst = _dco_points(find_single(psf_dir, ["tran_coarse.tran*"]))
     df = np.diff(finst)
-    dftw = np.diff(ftw)
-    kdco = df / dftw  # Hz/LSB
+    kdco = df / np.diff(ftw)  # Hz/LSB
     k_avg = float((finst[-1] - finst[0]) / (ftw[-1] - ftw[0]))
+
+    ftw_c, f_c = _dco_points(find_single(psf_dir, ["tran_carry.tran*"]))
+    k_lsb = np.diff(f_c) / np.diff(ftw_c)
 
     return {
         "n_pts": int(len(ftw)),
@@ -77,7 +86,11 @@ def analyze_dco(psf_dir: Path) -> dict[str, object]:
         "k_dco_avg_khz_per_lsb": k_avg * 1e-3,
         "k_dco_min_khz_per_lsb": float(np.min(kdco) * 1e-3),
         "k_dco_max_khz_per_lsb": float(np.max(kdco) * 1e-3),
-        "monotonic": bool(np.all(df > 0) or np.all(df < 0)),
+        "monotonic_coarse": bool(np.all(df * np.sign(k_avg) > 0)),
+        "carry_codes": [int(round(ftw_c[0])), int(round(ftw_c[-1]))],
+        "carry_step_min_khz": float(np.min(k_lsb * np.sign(k_avg)) * 1e-3),
+        "carry_step_max_khz": float(np.max(k_lsb * np.sign(k_avg)) * 1e-3),
+        "monotonic_carry": bool(np.all(k_lsb * np.sign(k_avg) > 0)),
     }
 
 
@@ -87,8 +100,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p_tdc = sub.add_parser("tdc", help="Extract TDC t_res, offset, DNL/INL from tb_tdc_transfer.scs")
     p_tdc.add_argument("psf_dir", type=Path)
-    p_tdc.add_argument("--dt-step", type=float, default=10e-12)
-    p_tdc.add_argument("--n-half", type=int, default=40)
+    p_tdc.add_argument("--dt-step", type=float, default=1e-12)
+    p_tdc.add_argument("--n-half", type=int, default=400)
 
     p_dco = sub.add_parser("dco", help="Extract DCO K_DCO and monotonicity from tb_dco_tuning.scs")
     p_dco.add_argument("psf_dir", type=Path)

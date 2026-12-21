@@ -1,0 +1,7 @@
+// Example circuit: the bundled behavioral 16 MHz RC oscillator. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_rc_osc.va"
+
+subckt dut_rc_osc VDD EN VTRIM OUT VSS
+    XOSC (VDD EN VTRIM OUT VSS) va_rc_osc
+ends dut_rc_osc
