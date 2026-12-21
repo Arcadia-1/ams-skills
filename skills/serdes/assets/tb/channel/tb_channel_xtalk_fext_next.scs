@@ -1,17 +1,17 @@
 // =============================================================================
-// Process-Independent SerDes Channel TB — FEXT & NEXT Crosstalk Eye Degradation
+// Process-Independent SerDes Channel TB: FEXT & NEXT Crosstalk Eye Degradation
 // =============================================================================
 // Quantifies differential Far-End Crosstalk (FEXT) and Near-End Crosstalk (NEXT)
 // induced by asynchronous/uncorrelated PRBS-9 aggressors onto a 10 Gb/s PRBS-7
 // victim channel, comparing:
-//   1. Isolated victim eye (`ISO_OUTP - ISO_OUTN`)
+//   1. Isolated victim eye (`ISO_OUTP - ISO_OUTN`): same couplers, quiet aggressors
 //   2. Coupled victim eye with FEXT + NEXT (`XTK_OUTP - XTK_OUTN`)
 //   3. Quiet-victim FEXT-only noise (`FEXT_P - FEXT_N`) & NEXT-only noise (`NEXT_P - NEXT_N`)
 //   4. AC coupling transfer magnitudes `|H_FEXT(f)|` and `|H_NEXT(f)|` up to 15 GHz
 //
 // Uses realistic asymmetric adjacent-pair connector/via mutual capacitance and
 // mutual inductance coupling (adjacent inner traces `VN <-> AP` couple more
-// strongly than outer traces, producing physical differential crosstalk!).
+// strongly than outer traces, producing physical differential crosstalk).
 // =============================================================================
 
 simulator lang=spectre
@@ -59,12 +59,24 @@ VCLK_V   (CLK_V VSS)  vsource type=pulse val0=0 val1=1.0 period=ui delay=0 rise=
 VCLK_F   (CLK_F VSS)  vsource type=pulse val0=0 val1=1.0 period=ui_agg delay=17p rise=5p fall=5p width=0.5*ui_agg
 VCLK_N   (CLK_N VSS)  vsource type=pulse val0=0 val1=1.0 period=(ui*1.03) delay=33p rise=5p fall=5p width=0.5*ui*1.03
 
-// --- 1. Isolated Victim Channel (No Crosstalk Baseline) ---
+// --- 1. Isolated Victim: same couplers and channel, but both aggressors are quiet ---
 I_TX_ISO (CLK_V VSS ISO_TXP ISO_TXN ISO_BIT) va_prbs_gen \
     mode=0 v_swing=v_swing v_cm=v_cm t_rf=t_rf r_src=z0
-I_CH_ISO (ISO_TXP ISO_TXN ISO_OUTP ISO_OUTN VSS) channel_diff_lossy ch_len=ch_len
+I_CPL_IF (ISO_TXP ISO_TXN ISO_C1P ISO_C1N IQF_INP IQF_INN IQF_OUTP IQF_OUTN) \
+    diff_xtalk_coupler cm=c_fext lv=l_via km=k_fext
+I_CH_ISO (ISO_C1P ISO_C1N ISO_RX1P ISO_RX1N VSS) channel_diff_lossy ch_len=ch_len
+I_CPL_IN (ISO_RX1P ISO_RX1N ISO_OUTP ISO_OUTN IQN_INP IQN_INN IQN_OUTP IQN_OUTN) \
+    diff_xtalk_coupler cm=c_next lv=l_via km=k_next
 R_ISO_P  (ISO_OUTP VSS) resistor r=z0
 R_ISO_N  (ISO_OUTN VSS) resistor r=z0
+R_IQF_IP (IQF_INP  VSS) resistor r=z0
+R_IQF_IN (IQF_INN  VSS) resistor r=z0
+R_IQF_OP (IQF_OUTP VSS) resistor r=z0
+R_IQF_ON (IQF_OUTN VSS) resistor r=z0
+R_IQN_IP (IQN_INP  VSS) resistor r=z0
+R_IQN_IN (IQN_INN  VSS) resistor r=z0
+R_IQN_OP (IQN_OUTP VSS) resistor r=z0
+R_IQN_ON (IQN_OUTN VSS) resistor r=z0
 
 // --- 2. Coupled Victim Channel (Victim + FEXT Aggressor + NEXT Aggressor) ---
 I_TX_VIC  (CLK_V VSS VIC_TXP VIC_TXN VIC_BIT) va_prbs_gen \
@@ -153,6 +165,6 @@ simulatorOptions options psfversion="1.4.0" \
 ac   ac   start=10M stop=15G dec=30 annotate=status
 tran tran stop=t_stop errpreset=conservative maxstep=5p
 
-save ISO_OUTP ISO_OUTN XTK_OUTP XTK_OUTN FEXT_P FEXT_N NEXT_P NEXT_N \
+save ISO_BIT ISO_OUTP ISO_OUTN XTK_OUTP XTK_OUTN FEXT_P FEXT_N NEXT_P NEXT_N \
      AC_FEXTP AC_FEXTN AC_NEXTP AC_NEXTN
 saveOptions options save=selected

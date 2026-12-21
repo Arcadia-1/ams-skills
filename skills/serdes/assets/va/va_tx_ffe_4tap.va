@@ -6,7 +6,7 @@
 // Features:
 //   - Peak-power constraint normalization (`norm_l1=1` enforces sum(|w_k|) = 1)
 //   - Realistic differential output termination `r_term` (default 50 ohm) and
-//     parasitic ESD/pad cap `c_pad` so `tb_tx_s11.scs` measures physical SDD11(f)!
+//     parasitic ESD/pad cap `c_pad` so `tb_tx_s11.scs` measures physical SDD11(f)
 //   - Smooth `transition()` edges for clean Spectre X convergence
 
 `include "constants.vams"
@@ -23,7 +23,7 @@ module va_tx_ffe_4tap(
 );
 
 parameter real    vth       = 0.50   from (0:inf);     // CLK threshold [V]
-parameter real    v_swing   = 0.80   from (0.01:5.0);  // open-circuit differential Vpp (matched load sees 0.5*v_swing if r_term=r_load)
+parameter real    v_swing   = 0.80   from (0.01:5.0);  // differential Vpp into a matched load (open-circuit swing is 2*v_swing)
 parameter real    v_cm      = 0.60;                    // output DC common-mode [V]
 parameter real    w_pre     = 0.0;                     // pre-cursor tap weight (typically <= 0, e.g. -0.10)
 parameter real    w_main    = 1.0;                     // main cursor tap weight (> 0)

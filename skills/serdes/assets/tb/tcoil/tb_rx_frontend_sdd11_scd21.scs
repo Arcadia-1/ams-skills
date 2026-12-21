@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes RX Front-End TB — 4-Port SDD11 / SCD11 / SCD21 / SDC21
+// Process-Independent SerDes RX Front-End TB: 4-Port SDD11 / SCD11 / SCD21 / SDC21
 // =============================================================================
 // Characterizes a differential RX front-end network (ESD/pad cap + bridged
 // T-coil + termination with configurable P/N mismatch) via 4-port S-parameters:
@@ -11,7 +11,6 @@
 //   - SCD11 : Differential-to-common input reflection (pad/ESD asymmetry)
 //   - SDD21 : Differential through transfer
 //   - SCD21 & SDC21 : Differential<->Common mode conversion (CM noise susceptibility)
-//   - Also evaluates bare ESD (no T-coil) reference in parallel via AC!
 //
 // DUT interface contract (optional custom RX front-end or built-in default):
 //   subckt dut_rx_frontend INP INN OUTP OUTN VSS

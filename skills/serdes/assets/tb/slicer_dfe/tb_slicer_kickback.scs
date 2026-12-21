@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes Slicer TB — Input Kickback & Interleaved Coupling
+// Process-Independent SerDes Slicer TB: Input Kickback & Interleaved Coupling
 // =============================================================================
 // Quantifies clock-to-input kickback noise of a high-speed CML/StrongARM data
 // slicer driven through realistic finite CTLE/VGA output impedance (`r_src`,
@@ -10,7 +10,7 @@
 //   - Replica B (Half-rate interleaved pair `I_EVEN` + `I_ODD` sharing the same
 //     `(INT_INP, INT_INN)` node with `0.5*tclk` clock stagger): measures
 //     Odd -> Even neighbor differential & CM residual right before `CLK_EVEN`
-//     samples, catching interleaved eye closure & decision corruption!
+//     samples, catching interleaved eye closure & decision corruption
 //
 // Compatible with both `va_slicer_cml.va` (`c_kb_p/n > 0`) and transistor-level
 // StrongARM / CML comparators.

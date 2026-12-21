@@ -1,16 +1,17 @@
 // =============================================================================
 // Causal Passive 100-ohm Differential Lossy PCB/Backplane Channel (Spectre MTLINE)
 // =============================================================================
-// 100% self-contained, process-independent coupled stripline model with:
+// Process-independent coupled stripline model with:
 //   - Differential impedance Z_diff = 2 * Z_odd = 100.0 ohm (L_odd=325 nH/m, C_odd=130 pF/m)
 //   - Frequency-dependent conductor skin effect (rskin * sqrt(f) * (1 + j))
 //   - Causal Djordjevic-Sarkar dielectric loss (gdloss with fgdloss/fgdloss1)
 //   - Small package/connector shunt pad capacitance `c_pkg` at each end
-//   - Configurable length `ch_len` (default 0.50 m -> ~ -14.5 dB @ 5 GHz, ~ -26 dB @ 10 GHz)
+//   - Configurable length `ch_len` (default 0.50 m -> -14.1 dB @ 5 GHz, -24.3 dB @ 10 GHz)
 //
-// Works natively in Spectre X `sp`, `ac`, `dc`, `noise`, and `tran` (TDR/SBR/Eye)!
+// Works in `sp`, `ac`, `dc`, `noise` and `tran`.
 // To swap in a measured Touchstone channel, replace the body with:
-//   NPORT0 (INP 0 INN 0 OUTP 0 OUTN 0) nport file="your_channel.s4p" interp=rational
+//   NPORT0 (INP 0 INN 0 OUTP 0 OUTN 0) nport file="your_channel.s4p" interp=bbspice passivity=fit_enforce
+// `interp=rational` fails on long channels: it does not extract the delay.
 // =============================================================================
 
 simulator lang=spectre

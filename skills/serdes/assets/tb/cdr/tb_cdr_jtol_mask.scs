@@ -1,9 +1,9 @@
 // =============================================================================
-// Process-Independent SerDes CDR TB — Multi-Frequency JTOL Mask & JTF Rolloff
+// Process-Independent SerDes CDR TB: Multi-Frequency JTOL Mask & JTF Rolloff
 // =============================================================================
 // Sweeps a closed-loop 10 Gb/s Type-II Bang-Bang PI CDR across 4 OIF/IEEE-style
 // sinusoidal jitter (SJ) mask points in a single Spectre X run using `alter`:
-//   - Point 0 (`tran_f0`):   5 MHz, 1.20 UIpp (in-band tracking > 1 UI!)
+//   - Point 0 (`tran_f0`):   5 MHz, 1.20 UIpp (in-band tracking > 1 UI)
 //   - Point 1 (`tran_f1`):  20 MHz, 0.70 UIpp (mid-band tracking)
 //   - Point 2 (`tran_f2`):  60 MHz, 0.40 UIpp (near JTF bandwidth corner)
 //   - Point 3 (`tran_f3`): 150 MHz, 0.25 UIpp (above -3 dB JTF corner, high-freq floor)
@@ -11,7 +11,8 @@
 // Extracts per frequency point:
 //   - Jitter Transfer Function magnitude `|JTF(f)|` [dB] & phase lag [deg]
 //   - Tracking RMS & peak phase error [mUI]
-//   - Latency-aligned bit errors & JTOL pass/fail (`jtol_all_pass`)
+//   - Bit errors in 800-4000 bits and `jtol_screen_all_pass`. This screens for slips
+//     and gross errors; it bounds the BER only near 1e-3
 //   - Interpolated `-3 dB` JTF loop bandwidth estimate (`jtf_bw_3db_mhz`)
 //
 // DUT interface contracts:

@@ -1,15 +1,15 @@
 // =============================================================================
-// Process-Independent SerDes PAM4 TB — Lossy Channel + 1-Tap PAM4 DFE & 0-BER
+// Process-Independent SerDes PAM4 TB: Lossy Channel + 1-Tap PAM4 DFE
 // =============================================================================
 // Drives a 10 Gbaud (20 Gb/s) Gray-coded PRBS-7 PAM4 stream through a passive
 // causal lossy `mtline` channel (`channel_diff_lossy.scs`, `ch_len = 0.35 m`,
-// ~ -10 dB @ 5 GHz — severe enough to close all 3 PAM4 eyes before DFE!) into
+// ~ -10 dB @ 5 GHz which closes all 3 PAM4 eyes before the DFE) into
 // a 3-threshold PAM4 slicer + 1-tap PAM4 DFE (`dut_pam4_dfe`).
 //
 // Extracts:
 //   - Before-DFE PAM4 3-eye heights/widths (closed by post-cursor ISI)
-//   - After-DFE PAM4 3-eye heights/widths (all 3 eyes open!) & RLM
-//   - Latency-aligned symbol errors (`SER`) and Gray-decoded bit errors (`BER`)
+//   - After-DFE PAM4 3-eye heights/widths & RLM
+//   - Symbol errors and Gray-decoded bit errors, with the 95 % BER bound they support
 //
 // DUT interface contracts:
 //   subckt dut_pam4_tx  INP INN CLK VDD VSS OUTP OUTN

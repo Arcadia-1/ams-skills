@@ -21,44 +21,37 @@ COMMON_DIR = next(
 )
 if str(COMMON_DIR) not in sys.path:
     sys.path.insert(0, str(COMMON_DIR))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 
-from psf_utils import eye_diagram_metrics, find_single, parse_psf_ascii
+
+from link_checks import ber_upper_bound, count_errors, sent_symbols, symbol_eye
+from psf_utils import crossings, find_single, parse_psf_ascii
 
 
-def analyze_link(psf_dir: Path, *, ui: float, t_skip: float) -> dict[str, object]:
-    f = find_single(psf_dir, ["*.tran", "tran.tran*"])
-    d = parse_psf_ascii(f)
+def analyze_link(psf_dir: Path, *, ui: float, t_skip: float, vdd: float) -> dict[str, object]:
+    d = parse_psf_ascii(find_single(psf_dir, ["*.tran", "tran.tran*"]))
     t = d["time"]
+    sym = sent_symbols(t, d["BIT_TX"], ui_s=ui)
+    edges = np.asarray(crossings(t, d["CLK_RX"], 0.5 * vdd, direction="rising"))
+    clk_ph = float(np.median(edges / ui % 1.0))
 
-    v_tx = d["TXP"] - d["TXN"]
-    v_ch = d["RXP"] - d["RXN"]
-    v_eq = d["EQP"] - d["EQN"]
-    v_dfe = d["SUMP"] - d["SUMN"]
-    v_dout = d["DOUTP"] - d["DOUTN"]
-    bit_tx = d["BIT_TX"]
+    def eye(node: str, clk: float | None = None) -> dict[str, object]:
+        v = d[node + "P"] - d[node + "N"]
+        return symbol_eye(t, v, sym, ui_s=ui, t_skip=t_skip, clk_phase_ui=clk)
 
-    # Check bit errors across arbitrary channel+pipeline latency (up to 80 UI!)
-    t_samp = np.arange(t_skip + 0.5 * ui, float(t[-1]) - 0.5 * ui, ui)
-    tx_bits = (np.interp(t_samp, t, bit_tx) >= 0.5).astype(int)
-    rx_bits = (np.interp(t_samp + 0.35 * ui, t, v_dout) >= 0.0).astype(int)
-
-    best_err = len(tx_bits)
-    best_lag = 0
-    for lag in range(0, min(80, len(tx_bits) - 20)):
-        errs = int(np.sum(rx_bits[lag:] != tx_bits[: len(tx_bits) - lag]))
-        if errs < best_err:
-            best_err = errs
-            best_lag = lag
-
-    n_checked = max(len(tx_bits) - best_lag, 1)
+    # Decisions are read half a UI after each sampling edge
+    ks = np.arange(int(np.ceil(t_skip / ui)), int(t[-1] / ui) - 2)
+    rx = (np.interp((ks + clk_ph + 0.5) * ui, t, d["DOUTP"] - d["DOUTN"]) >= 0.0).astype(int)
+    lag, bits, errors = count_errors(sym[ks], rx, max_lag=80)
     return {
-        "tx_eye": eye_diagram_metrics(t, v_tx, ui_s=ui, t_skip=t_skip),
-        "after_channel_eye": eye_diagram_metrics(t, v_ch, ui_s=ui, t_skip=t_skip),
-        "after_ctle_eye": eye_diagram_metrics(t, v_eq, ui_s=ui, t_skip=t_skip),
-        "after_dfe_eye": eye_diagram_metrics(t, v_dfe, ui_s=ui, t_skip=t_skip),
-        "link_latency_ui": int(best_lag),
-        "bits_checked": int(n_checked),
-        "bit_errors": int(best_err),
+        "tx_eye": eye("TX"),
+        "after_channel_eye": eye("RX"),
+        "after_ctle_eye": eye("EQ"),
+        "after_dfe_eye": eye("SUM", clk_ph),
+        "link_latency_ui": lag,
+        "bits_checked": bits,
+        "bit_errors": errors,
+        "ber_upper_95pct": ber_upper_bound(errors, bits),
     }
 
 
@@ -67,8 +60,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("psf_dir", type=Path)
     ap.add_argument("--ui", type=float, default=100e-12)
     ap.add_argument("--t-skip", type=float, default=8.0e-9)
+    ap.add_argument("--vdd", type=float, default=1.0)
     args = ap.parse_args(argv)
-    print(json.dumps(analyze_link(args.psf_dir, ui=args.ui, t_skip=args.t_skip), indent=2))
+    print(json.dumps(analyze_link(args.psf_dir, ui=args.ui, t_skip=args.t_skip, vdd=args.vdd), indent=2))
     return 0
 
 

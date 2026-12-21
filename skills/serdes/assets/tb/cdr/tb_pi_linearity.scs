@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes CDR TB — Multi-Bit Phase Interpolator Linearity
+// Process-Independent SerDes CDR TB: Multi-Bit Phase Interpolator Linearity
 // =============================================================================
 // Sweeps PI phase control `VCODE` across one full 2*pi cycle (codes 0..64,
 // 65 static dwell windows of 400 ps = 4 clock cycles each at 10 GHz) driven by

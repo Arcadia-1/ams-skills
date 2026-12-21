@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes Slicer TB — Clk-to-Q, tau_regen & Setup/Hold Margin
+// Process-Independent SerDes Slicer TB: Clk-to-Q, tau_regen & Setup/Hold Margin
 // =============================================================================
 // Characterizes dynamic slicer regeneration and aperture timing in one run:
 //   1. Overdrive sweep (`tran_od0..tran_od7`, v_od = 100 mV down to 0.5 mV):

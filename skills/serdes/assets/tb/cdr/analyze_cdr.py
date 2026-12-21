@@ -27,7 +27,10 @@ COMMON_DIR = next(
 )
 if str(COMMON_DIR) not in sys.path:
     sys.path.insert(0, str(COMMON_DIR))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 
+
+from link_checks import ber_upper_bound, count_errors
 from psf_utils import crossings, find_single, parse_psf_ascii
 
 
@@ -208,22 +211,14 @@ def _eval_jtol_file(
     tx_b = (np.interp(t_tx_s, t, tx_bit) >= 0.5).astype(int)
     rx_b = (np.interp(t_rx_s, t, rx_dout) >= 0.5 * vdd).astype(int)
 
-    n_min = min(len(tx_b), len(rx_b))
-    best_err = n_min
-    best_lag = 0
-    for lag in range(-6, 7):
-        if lag >= 0:
-            a, b = tx_b[: n_min - lag], rx_b[lag:n_min]
-        else:
-            a, b = tx_b[-lag:n_min], rx_b[: n_min + lag]
-        if len(a) < 50:
-            continue
-        errs = int(np.sum(a != b))
-        if errs < best_err:
-            best_err = errs
-            best_lag = lag
+    best_lag, bits_checked, best_err = count_errors(tx_b, rx_b, min_lag=-6, max_lag=6)
 
-    bits_checked = max(n_min - abs(best_lag), 1)
+    # Static sampling position: 0 means the clock edge sits half a UI after the data edge
+    ui = float(np.median(np.diff(tx_edges)))
+    tx_e, rx_e = np.asarray(tx_edges), np.asarray(rx_edges[2:-2])
+    ang = 2.0 * math.pi * (rx_e - tx_e[np.searchsorted(tx_e, rx_e) - 1]) / ui - math.pi
+    static_ui = math.atan2(float(np.mean(np.sin(ang))), float(np.mean(np.cos(ang)))) / (2.0 * math.pi)
+    worst_ui = abs(static_ui) + float(np.max(np.abs(err_ui)))
     return {
         "f_sj_mhz": f_sj / 1e6,
         "sj_in_pp_ui": float(2.0 * abs(z_in)),
@@ -237,7 +232,10 @@ def _eval_jtol_file(
         "bit_lag_ui": int(best_lag),
         "bits_checked": int(bits_checked),
         "bit_errors": int(best_err),
-        "jtol_pass": bool(best_err == 0 and float(np.max(np.abs(err_ui))) < 0.35),
+        "ber_upper_95pct": ber_upper_bound(best_err, bits_checked),
+        "static_sampling_offset_mui": static_ui * 1e3,
+        # A short run cannot prove a BER: this only rules out slips and gross errors
+        "jtol_screen_pass": bool(best_err == 0 and worst_ui < 0.35),
     }
 
 
@@ -365,22 +363,7 @@ def analyze_ppm_wrap(
     tx_b = (np.interp(t_tx_s, t, tx_bit) >= 0.5).astype(int)
     rx_b = (np.interp(t_rx_s, t, rx_dout) >= 0.5 * vdd).astype(int)
 
-    n_min = min(len(tx_b), len(rx_b))
-    best_err = n_min
-    best_lag = 0
-    for lag in range(-20, 21):
-        if lag >= 0:
-            a, b = tx_b[: n_min - lag], rx_b[lag:n_min]
-        else:
-            a, b = tx_b[-lag:n_min], rx_b[: n_min + lag]
-        if len(a) < 50:
-            continue
-        errs = int(np.sum(a != b))
-        if errs < best_err:
-            best_err = errs
-            best_lag = lag
-
-    bits_checked = max(n_min - abs(best_lag), 1)
+    best_lag, bits_checked, best_err = count_errors(tx_b, rx_b, min_lag=-20, max_lag=20)
     ppm_lock_pass = bool(
         best_err == 0
         and len(wrap_times) >= 2
@@ -405,6 +388,7 @@ def analyze_ppm_wrap(
         "bit_lag_ui": int(best_lag),
         "bits_checked": int(bits_checked),
         "bit_errors": int(best_err),
+        "ber_upper_95pct": ber_upper_bound(best_err, bits_checked),
         "ppm_lock_pass": ppm_lock_pass,
     }
 
@@ -446,14 +430,14 @@ def analyze_jtol_mask(
 
     jtf_gains = [float(p["jtf_gain_db"]) for p in points]
     total_errs = sum(int(p["bit_errors"]) for p in points)
-    all_pass = all(bool(p["jtol_pass"]) for p in points)
+    all_pass = all(bool(p["jtol_screen_pass"]) for p in points)
     return {
         "n_points": len(points),
         "jtf_peaking_db": max(jtf_gains),
         "jtf_min_db": min(jtf_gains),
         "jtf_bw_3db_mhz": jtf_bw_3db_mhz,
         "total_bit_errors": int(total_errs),
-        "jtol_all_pass": bool(all_pass),
+        "jtol_screen_all_pass": bool(all_pass),
         "points": points,
     }
 

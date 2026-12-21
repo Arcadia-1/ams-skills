@@ -27,16 +27,19 @@ COMMON_DIR = next(
 )
 if str(COMMON_DIR) not in sys.path:
     sys.path.insert(0, str(COMMON_DIR))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+
 
 from psf_utils import (
     coherent_fft_metrics,
-    eye_diagram_metrics,
     extract_uniform_strobe,
     find_single,
     parse_psf_ascii,
     sbr_cursor_metrics,
     trapz,
 )
+
+from link_checks import sent_symbols, symbol_eye
 
 
 def analyze_ac_noise(psf_dir: Path) -> dict[str, float]:
@@ -66,6 +69,8 @@ def analyze_ac_noise(psf_dir: Path) -> dict[str, float]:
     fn = np.real(dn["freq"])
     vn = np.real(dn["out"])
     vout_rms = math.sqrt(max(trapz(vn**2, fn), 0.0))
+    octave = fn >= 0.5 * fn[-1]
+    tail_pct = 100.0 * trapz(vn[octave] ** 2, fn[octave]) / max(vout_rms**2, 1e-30)
     vn_1g = float(np.interp(math.log10(1e9), np.log10(fn), vn))
 
     return {
@@ -75,6 +80,8 @@ def analyze_ac_noise(psf_dir: Path) -> dict[str, float]:
         "f_peak_ghz": f_pk / 1e9,
         "f_3db_ghz": f3db / 1e9,
         "out_noise_mvrms": vout_rms * 1e3,
+        "noise_band_stop_ghz": float(fn[-1]) / 1e9,
+        "noise_last_octave_pct": tail_pct,
         "out_noise_1ghz_nv_rthz": vn_1g * 1e9,
     }
 
@@ -131,9 +138,10 @@ def analyze_eye(psf_dir: Path, *, ui: float, t_skip: float) -> dict[str, object]
     s_in = d["SRX_INP"] - d["SRX_INN"]
     s_out = d["SOUTP"] - d["SOUTN"]
 
+    sym = sent_symbols(t, d["BIT_MON"], ui_s=ui)
     return {
-        "before_ctle_eye": eye_diagram_metrics(t, v_in, ui_s=ui, t_skip=t_skip),
-        "after_ctle_eye": eye_diagram_metrics(t, v_out, ui_s=ui, t_skip=t_skip),
+        "before_ctle_eye": symbol_eye(t, v_in, sym, ui_s=ui, t_skip=t_skip),
+        "after_ctle_eye": symbol_eye(t, v_out, sym, ui_s=ui, t_skip=t_skip),
         "before_ctle_sbr": sbr_cursor_metrics(t, s_in, ui_s=ui, t_base_end=25.0 * ui),
         "after_ctle_sbr": sbr_cursor_metrics(t, s_out, ui_s=ui, t_base_end=25.0 * ui),
     }
@@ -155,12 +163,16 @@ def analyze_offset_cal(psf_dir: Path) -> dict[str, object]:
     idx_done = np.where(done > 0.5)[0]
     t_conv_ns = float(t[idx_done[0]] * 1e9) if len(idx_done) > 0 else float("nan")
 
+    n_code = int(round(float(code[-1])))
+    out_lsb_mv = abs(v_init_mv - v_final_mv) / max(abs(n_code), 1)
+
     return {
         "converged": converged,
         "t_converge_ns": t_conv_ns,
         "initial_out_offset_mv": v_init_mv,
         "residual_out_offset_mv": v_final_mv,
-        "final_cal_code": int(round(float(code[-1]))),
+        "residual_lsb": abs(v_final_mv) / max(out_lsb_mv, 1e-12),
+        "final_cal_code": n_code,
         "final_voff_cal_mv": float(v_cal[-1] * 1e3),
     }
 

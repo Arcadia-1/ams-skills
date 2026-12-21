@@ -41,7 +41,7 @@ analog begin
                 cur_dir = (acc >= vote_th) ? 1 : -1;
                 acc     = 0;
                 if (prev_dir != 0 && cur_dir != prev_dir) begin
-                    // Zero-crossing bracketed -> calibration converged!
+                    // Zero-crossing bracketed -> calibration converged
                     done_flag = 1;
                 end else begin
                     prev_dir = cur_dir;

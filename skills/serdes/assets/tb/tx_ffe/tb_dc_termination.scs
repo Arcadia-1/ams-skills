@@ -1,11 +1,11 @@
 // =============================================================================
-// Process-Independent SerDes TX / RX TB — DC Termination Linearity Sweep
+// Process-Independent SerDes TX / RX TB: DC Termination Linearity Sweep
 // =============================================================================
 // Sweeps a DC test voltage `v_probe` across `[v_min, v_max]` on the output pin
 // `OUTP` (while holding `OUTN` at nominal DC bias) to extract incremental DC
 // termination resistance `R_term(V) = dV / dI`, nominal accuracy vs. 50 ohm,
 // and impedance flatness across the full TX/RX voltage swing (critical for
-// VML/SST output drivers and calibrated RX termination!).
+// VML/SST output drivers and calibrated RX termination).
 //
 // DUT interface contract:
 //   subckt dut_tx INP INN CLK VDD VSS OUTP OUTN

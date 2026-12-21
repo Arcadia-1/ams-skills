@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes Channel TB — AC-Coupled Baseline Wander (BLW / CID)
+// Process-Independent SerDes Channel TB: AC-Coupled Baseline Wander (BLW / CID)
 // =============================================================================
 // Drives a 10 Gb/s Consecutive-Identical-Digits (CID) stress burst (`va_prbs_gen`
 // `mode=3`: DC-balanced `1010` preamble -> `n_cid` consecutive `1`s -> `1010`
@@ -8,13 +8,13 @@
 //
 //   TX (r_src=z0) -> dut_channel -> C_ac (series P/N) -> RX (r_rx=z0 to VCM_RX)
 //
-// Note: Default `c_ac = 200 pF` (`tau_ac = 2*z0*c_ac = 20 ns`) is scaled for
-// fast 20 ns Spectre X signoff while matching the exact analytical RC droop:
+// The default `c_ac = 200 pF` (`tau_ac = 2*z0*c_ac = 20 ns`) is small so that a
+// 20 ns run shows the droop. Real links use 100 nF class capacitors.
 //   V_droop = V_0 * (1 - exp(-T_cid / (2 * z0 * c_ac)))
 //
 // Extracts:
-//   - Peak baseline wander `blw_peak_mv` & `blw_pct` vs. analytical RC prediction
-//   - Pre-CID vs. immediate Post-CID differential eye height & DC baseline shift
+//   - Baseline wander `blw_mv` from the capacitor voltages vs. the RC formula
+//   - Margin to the 0 V threshold before and just after the run of ones
 //
 // DUT interface contract:
 //   subckt dut_channel INP INN OUTP OUTN VSS

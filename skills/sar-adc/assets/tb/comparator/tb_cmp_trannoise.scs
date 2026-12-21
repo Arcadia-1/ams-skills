@@ -6,7 +6,6 @@
 // P(high) = Phi((vid - offset) / sigma), so an offset does not corrupt sigma.
 //   - Choose vidin near 1 to 2 sigma. 300 cycles then give about 5 % (1 sigma).
 //   - fmax_noise must cover the comparator noise bandwidth, about 1/(2*pi*tau).
-//   - Keep `noiseruns=1` (default when omitted); Maestro often injects 100.
 //   - Keep `save=selected` with only DCMPP/DCMPN so PSF stays small.
 //
 // DUT interface contract:

@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes TX TB — Differential Output Return Loss (SDD11)
+// Process-Independent SerDes TX TB: Differential Output Return Loss (SDD11)
 // =============================================================================
 // Measures TX differential output return loss `SDD11(f)` from 10 MHz to 20 GHz
 // using 2-port `sp` analysis (`P1` on `OUTP`, `P2` on `OUTN`, 50 ohm each) to

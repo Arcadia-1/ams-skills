@@ -1,0 +1,7 @@
+// Example circuit: the bundled behavioral CTLE with an 8 mV input offset. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_ctle_vga.va"
+
+subckt dut_ctle_vga INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN
+    XCTLE (INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN) va_ctle_vga vos=8m
+ends dut_ctle_vga

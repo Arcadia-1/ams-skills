@@ -21,11 +21,14 @@ COMMON_DIR = next(
 )
 if str(COMMON_DIR) not in sys.path:
     sys.path.insert(0, str(COMMON_DIR))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 
-from psf_utils import eye_diagram_metrics, find_single, parse_psf_ascii
+
+from link_checks import sent_symbols, symbol_eye
+from psf_utils import find_single, parse_psf_ascii
 
 
-def analyze_ctle_boost(psf_dir: Path, *, ui: float) -> dict[str, object]:
+def analyze_ctle_boost(psf_dir: Path, *, ui: float, w_min: float, w_max: float) -> dict[str, object]:
     f = find_single(psf_dir, ["*.tran", "tran.tran*"])
     d = parse_psf_ascii(f)
     t = d["time"]
@@ -39,12 +42,17 @@ def analyze_ctle_boost(psf_dir: Path, *, ui: float) -> dict[str, object]:
     idx_done = np.where(done > 0.5)[0]
     t_conv_ns = float(t[idx_done[0]] * 1e9) if len(idx_done) > 0 else float("nan")
 
-    eye_raw = eye_diagram_metrics(t, v_ch, ui_s=ui, t_skip=0.80 * t_end)
-    eye_eq = eye_diagram_metrics(t, v_eq, ui_s=ui, t_skip=0.80 * t_end)
+    sym = sent_symbols(t, d["BIT_TX"], ui_s=ui)
+    eye_raw = symbol_eye(t, v_ch, sym, ui_s=ui, t_skip=0.80 * t_end)
+    eye_eq = symbol_eye(t, v_eq, sym, ui_s=ui, t_skip=0.80 * t_end)
+    v_fin = float(np.mean(vboost[tail]))
+    railed = min(v_fin - w_min, w_max - v_fin) < 0.02 * (w_max - w_min)
     return {
         "vboost_init_v": float(vboost[0]),
-        "vboost_final_v": float(np.mean(vboost[tail])),
+        "vboost_final_v": v_fin,
         "done": bool(float(done[-1]) > 0.5),
+        # A loop stuck at its clamp is not converged, even when DONE is high
+        "at_clamp": bool(railed),
         "t_converge_ns": t_conv_ns,
         "raw_channel_eye_height_mv": eye_raw["eye_height_mv"],
         "raw_channel_eye_width_ui": eye_raw["eye_width_ui"],
@@ -74,9 +82,11 @@ def analyze_sslms(
 
     v_ch = d["CHP"] - d["CHN"]
     v_sum = d["SUMP"] - d["SUMN"]
-    eye_raw = eye_diagram_metrics(t, v_ch, ui_s=ui, t_skip=0.80 * t_end)
-    eye_eq = eye_diagram_metrics(t, v_sum, ui_s=ui, t_skip=0.80 * t_end)
+    sym = sent_symbols(t, d["BIT_TX"], ui_s=ui)
+    eye_raw = symbol_eye(t, v_ch, sym, ui_s=ui, t_skip=0.80 * t_end)
+    eye_eq = symbol_eye(t, v_sum, sym, ui_s=ui, t_skip=0.80 * t_end)
 
+    worst_mv = max(abs(a - b) for a, b in ((h1_fin, h1_tgt), (h2_fin, h2_tgt), (h3_fin, h3_tgt))) * 1e3
     return {
         "gain_final": g_fin,
         "gain_target": g_tgt,
@@ -86,6 +96,7 @@ def analyze_sslms(
         "h2_target_mv": h2_tgt * 1e3,
         "h3_final_mv": h3_fin * 1e3,
         "h3_target_mv": h3_tgt * 1e3,
+        "worst_tap_error_mv": worst_mv,
         "done_flags": {
             "gain": bool(float(d["DONE_G"][-1]) > 0.5),
             "h1": bool(float(d["DONE_H1"][-1]) > 0.5),
@@ -108,9 +119,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--h2", type=float, default=0.05)
     ap.add_argument("--h3", type=float, default=0.02)
     ap.add_argument("--vref", type=float, default=0.40)
+    ap.add_argument("--w-min", type=float, default=0.0, help="VBOOST lower clamp in the deck")
+    ap.add_argument("--w-max", type=float, default=6.0, help="VBOOST upper clamp in the deck")
     args = ap.parse_args(argv)
     if args.mode == "ctle_boost":
-        res: object = analyze_ctle_boost(args.psf_dir, ui=args.ui)
+        res: object = analyze_ctle_boost(args.psf_dir, ui=args.ui, w_min=args.w_min, w_max=args.w_max)
     else:
         res = analyze_sslms(
             args.psf_dir,

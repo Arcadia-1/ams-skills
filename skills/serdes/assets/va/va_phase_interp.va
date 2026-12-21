@@ -50,15 +50,7 @@ analog begin
         rj_sample = 0.0;
     end
 
-    @(cross(V(CKI_P, CKI_N), +1)) begin
-        if (rj_rms_ui > 0.0)
-            rj_sample = $rdist_normal(seed, 0.0, rj_rms_ui);
-        else
-            rj_sample = 0.0;
-    end
-
     rj_sm = (rj_rms_ui > 0.0) ? transition(rj_sample, 0.0, 10e-12, 10e-12) : 0.0;
-
     phi   = `M_TWO_PI * (V(VCODE, VSS) / n_codes + rj_sm);
     theta = phi
           + `M_TWO_PI * inl_amp * sin(4.0 * phi)
@@ -67,6 +59,13 @@ analog begin
     v_i   = V(CKI_P, CKI_N);
     v_q   = V(CKQ_P, CKQ_N);
     v_mix = cos(theta) * v_i + sin(theta) * v_q;
+
+    // Draw the jitter of the next rising edge at the output trough, a quarter period
+    // before that edge, so each edge gets one full, settled sample at any PI code
+    @(cross(cos(theta) * v_q - sin(theta) * v_i, -1)) begin
+        if (rj_rms_ui > 0.0)
+            rj_sample = $rdist_normal(seed, 0.0, rj_rms_ui);
+    end
 
     // Smooth single-pole buffer before limiting prevents high-frequency numerical chatter
     I(n_filt, VSS) <+ (V(n_filt, VSS) - v_mix) + tau_out * ddt(V(n_filt, VSS));

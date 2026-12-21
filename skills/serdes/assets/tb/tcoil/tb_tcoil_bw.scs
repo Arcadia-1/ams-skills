@@ -6,11 +6,11 @@
 // across `ac` (bandwidth boost & peaking), `sp` (input return loss `S11`), and
 // `tran` (step response overshoot & rise time).
 //
-// Textbook Butterworth constant-resistance sizing (zeta = 1/sqrt(2), 4*zeta^2 = 2):
+// Butterworth constant-resistance sizing (zeta = 1/sqrt(2), 4*zeta^2 = 2):
 //   L1 = L2 = (C_L * R_L^2 / 4) * (1 + 1/(4*zeta^2)) = 0.375 * C_L * R_L^2
 //   k       = (4*zeta^2 - 1) / (4*zeta^2 + 1)        = 1/3
 //   C_B     = C_L / (16*zeta^2)                      = C_L / 8
-//   -> Constant Z_in(f) = R_L (ideal S11 -> -inf) & ~2.83x (sqrt(8)) -3 dB BW extension!
+//   -> Constant Z_in(f) = R_L (ideal S11 -> -inf) & ~2.83x (sqrt(8)) -3 dB BW extension
 //
 // DUT interface contract (optional custom T-coil or use built-in parameterized T-coil):
 //   subckt dut_tcoil IN MID OUT VSS
@@ -37,7 +37,7 @@ I_AC_REF (VSS V_BARE) isource mag=1 type=dc
 R_REF    (V_BARE VSS) resistor  r=r_load
 C_REF    (V_BARE VSS) capacitor c=c_load
 
-// Bridged T-coil node: V_TCOIL_MID is the protected ESD/RX gate node!
+// Bridged T-coil node: V_TCOIL_MID is the protected ESD/RX gate node
 I_AC_TC  (VSS TC_IN)  isource mag=1 type=dc
 I_TC_AC  (TC_IN V_TCOIL_MID TC_OUT VSS) dut_tcoil
 C_TC_LD  (V_TCOIL_MID VSS) capacitor c=c_load

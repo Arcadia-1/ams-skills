@@ -1,0 +1,42 @@
+// Example circuits: a transistor-level StrongARM slicer on the generic BSIM4 models
+// and the bundled behavioral 3-tap DFE. Replace them with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_dfe_3tap.va"
+
+subckt sl_inv A Y VDD VSS
+    parameters wn=1u wp=2u
+    MN (Y A VSS VSS) nch w=wn l=40n
+    MP (Y A VDD VDD) pch w=wp l=40n
+ends sl_inv
+
+subckt sl_nor2 A B Y VDD VSS
+    MNA (Y A VSS VSS) nch w=1u l=40n
+    MNB (Y B VSS VSS) nch w=1u l=40n
+    MPA (M A VDD VDD) pch w=4u l=40n
+    MPB (Y B M   VDD) pch w=4u l=40n
+ends sl_nor2
+
+subckt dut_slicer INP INN CLK VDD VSS DOUTP DOUTN
+    // StrongARM core
+    MT  (T  CLK VSS VSS) nch w=16u l=40n
+    M1  (X  INP T   VSS) nch w=12u l=40n
+    M2  (Y  INN T   VSS) nch w=12u l=40n
+    M3  (OM OP  X   VSS) nch w=8u l=40n
+    M4  (OP OM  Y   VSS) nch w=8u l=40n
+    M5  (OM OP  VDD VDD) pch w=6u l=40n
+    M6  (OP OM  VDD VDD) pch w=6u l=40n
+    // Reset switches
+    MR1 (OM CLK VDD VDD) pch w=4u l=40n
+    MR2 (OP CLK VDD VDD) pch w=4u l=40n
+    MR3 (X  CLK VDD VDD) pch w=4u l=40n
+    MR4 (Y  CLK VDD VDD) pch w=4u l=40n
+    // Symmetric inverters isolate the regeneration nodes from the SR latch
+    XB1 (OM S VDD VSS) sl_inv
+    XB2 (OP R VDD VSS) sl_inv
+    XQ  (R DOUTN DOUTP VDD VSS) sl_nor2
+    XQB (S DOUTP DOUTN VDD VSS) sl_nor2
+ends dut_slicer
+
+subckt dut_dfe_3tap INP INN CLK H1 H2 H3 VREF_ERR VDD VSS SUMP SUMN DOUTP DOUTN ERRP ERRN
+    XDFE (INP INN CLK H1 H2 H3 VREF_ERR VDD VSS SUMP SUMN DOUTP DOUTN ERRP ERRN) va_dfe_3tap
+ends dut_dfe_3tap

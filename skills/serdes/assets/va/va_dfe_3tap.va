@@ -5,10 +5,10 @@
 //       V(SUMP) - V(SUMN) = [V(INP) - V(INN)] - (h1*d[k-1] + h2*d[k-2] + h3*d[k-3])
 //   - Tap weights h1, h2, h3 are controlled live via pins H1, H2, H3 (in Volts
 //     per +/-1 symbol) so the exact same module works for fixed-tap DFE tests
-//     AND live Sign-Sign LMS adaptive convergence!
+//     AND live Sign-Sign LMS adaptive convergence
 //   - Data slicer outputs rail-to-rail DOUTP / DOUTN (0 / vdd)
 //   - Error slicer compares |V_sum| against target eye level V(VREF_ERR, VSS)
-//     and outputs ERRP / ERRN (sign(y_k - d_lev * d_k)) for SS-LMS adaptation!
+//     and outputs ERRP / ERRN (sign(y_k - d_lev * d_k)) for SS-LMS adaptation
 
 `include "constants.vams"
 `include "disciplines.vams"
@@ -34,7 +34,7 @@ module va_dfe_3tap(
 parameter real vdd        = 1.0    from (0.2:5.0);
 parameter real vth        = 0.50   from (0:inf);     // CLK threshold [V]
 parameter real vos_data   = 0.0;                     // data slicer input offset [V]
-parameter real t_fb_delay = 15e-12 from [0:inf);     // feedback tap propagation delay (< 1 UI!)
+parameter real t_fb_delay = 15e-12 from [0:inf);     // feedback tap propagation delay (< 1 UI)
 parameter real t_rf       = 10e-12 from (1e-12:inf); // smooth tap & slicer edge time [s]
 
 real d1, d2, d3, cur_d, cur_e, v_sum_samp, v_tgt, v_fb, v_fb_sm;
@@ -67,7 +67,7 @@ analog begin
 
     v_fb_sm = transition(v_fb, t_fb_delay, t_rf, t_rf);
 
-    // Differential DFE summing junction (zero noise amplification!)
+    // Differential DFE summing junction (zero noise amplification)
     V(SUMP, VSS) <+ V(INP, VSS) - 0.5 * v_fb_sm;
     V(SUMN, VSS) <+ V(INN, VSS) + 0.5 * v_fb_sm;
 

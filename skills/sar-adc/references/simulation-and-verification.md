@@ -42,7 +42,7 @@ READMEs under `assets/tb/`.
 
 ## Transient noise
 
-- Set `noiseruns=1`. Maestro often inserts 100.
+- In a netlist, transient noise needs only `noisefmax` (and `noiseseed`) on the `tran` line. `noiseruns` belongs to Maestro, which often sets 100; set it to 1 there.
 - `noisefmax` must exceed the noise bandwidth of the sampling network and the comparator. Too low a value hides noise: in
   the bundled example 500 MHz instead of 10 GHz improved the SNR by about 2 dB. Raise it until sigma stops growing.
 - Measure input noise with a small sine over several codes. A grounded input is wrong below about 0.5 LSB rms: with true

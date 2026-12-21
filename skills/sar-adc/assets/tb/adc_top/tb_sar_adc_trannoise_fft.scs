@@ -17,7 +17,7 @@
 //
 // Recommended Spectre X invocation:
 //   spectre +preset=ax +mt=2 -format psfascii ...
-//   (Keep noiseruns=1 and strobeoutput=strobeonly)
+//   (Keep strobeoutput=strobeonly)
 //
 // DUT interface contract (10-bit fully differential SAR ADC):
 //   subckt dut_sar_adc VIP VIN CLKS \
@@ -80,7 +80,7 @@ simulatorOptions options psfversion="1.4.0" \
 // 1) Full-scale coherent sine with transient noise
 tran_fft tran stop=t_stop_fft errpreset=moderate \
     noisefmax=fmax_noise noisefmin=fmin_noise noiseseed=noise_seed \
-    noisescale=1 noiseruns=1 \
+    noisescale=1 \
     strobeperiod=ts strobedelay=0.1*ts strobeoutput=strobeonly
 
 // 2) Small coherent sine with transient noise
@@ -88,7 +88,7 @@ alt_small alter param=a_in_ratio value=a_small
 
 tran_small tran stop=t_stop_small errpreset=moderate \
     noisefmax=fmax_noise noisefmin=fmin_noise noiseseed=noise_seed+100 \
-    noisescale=1 noiseruns=1 \
+    noisescale=1 \
     strobeperiod=ts strobedelay=0.1*ts strobeoutput=strobeonly
 
 save CODE AOUT VIP VIN

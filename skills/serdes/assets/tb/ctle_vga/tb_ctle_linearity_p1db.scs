@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes CTLE / VGA TB — Large-Signal Linearity, P1dB & HD3
+// Process-Independent SerDes CTLE / VGA TB: Large-Signal Linearity, P1dB & HD3
 // =============================================================================
 // Runs an 8-point coherent single-tone amplitude sweep (`v_in_pp = 0.04..1.60 Vpp`)
 // using Spectre `alter` + `strobeoutput=strobeonly` (`outputstart=t_settle`,

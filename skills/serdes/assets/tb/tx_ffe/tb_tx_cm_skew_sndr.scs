@@ -1,13 +1,14 @@
 // =============================================================================
-// Process-Independent SerDes TX TB — 20-80% t_r/t_f, P/N Skew, V_cm,ac & SNDR
+// Process-Independent SerDes TX TB: 20-80% t_r/t_f, P/N Skew, V_cm,ac & SNDR
 // =============================================================================
 // Drives a 10 Gb/s PRBS-7 stream through `dut_tx` into matched 50-ohm loads and
-// extracts IEEE 802.3 Clause 93/120 transmitter signoff metrics:
+// extracts transmitter metrics after IEEE 802.3 clauses 93 and 120:
 //   - 20-80% differential rise & fall times `t_r_ps`, `t_f_ps`
 //   - Intra-pair P/N timing skew `pn_skew_ps`
 //   - AC common-mode noise `vcm_ac_rms_mv` & `vcm_ac_pp_mv`
 //   - Exact Linear-Fit Pulse Response `p(k)` (least-squares against PRBS-7 bits),
-//     peak `p_max_mv`, linear-fit residual `e_rms_mv`, and `SNDR_TX [dB]`!
+//     peak `p_max_mv`, linear-fit residual `e_rms_mv`, and `SNDR_TX [dB]`.
+//     The deck has no noise source, so SNDR here contains distortion only.
 //
 // DUT interface contract:
 //   subckt dut_tx INP INN CLK VDD VSS OUTP OUTN

@@ -13,7 +13,7 @@
 //     `v_q_rot = cos(dphi)*v_q - sin(dphi)*v_i = A * sin(w*t - pi/2 - dphi)`.
 //   - DCD injects an exact slicing threshold offset `dv = v_in_amp * sin(pi*dcd_eff/100)`
 //     shifting duty cycle of all four phases to `50% + dcd_eff%` without coupling
-//     into the rising-edge I/Q spacing (orthogonally calibratable!).
+//     into the rising-edge I/Q spacing (orthogonally calibratable).
 //   - Optional Power-Supply-Induced Jitter (PSIJ) `k_psij_ps_per_v` [ps/V] shifts
 //     all four output phases coherently with supply ripple `V(VDD, VSS) - vdd`
 //     (default 0.0 preserves ideal-supply behavior).

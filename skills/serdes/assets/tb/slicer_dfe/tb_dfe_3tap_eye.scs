@@ -1,11 +1,12 @@
 // =============================================================================
-// Process-Independent SerDes 3-Tap DFE TB — Closed-Loop Post-Cursor ISI Removal
+// Process-Independent SerDes 3-Tap DFE TB: Closed-Loop Post-Cursor ISI Removal
 // =============================================================================
 // Drives a PRBS-7 stream (`10 Gb/s`) through a severe post-cursor ISI channel
-// (`va_channel_isi`: h0=0.22, h1=0.14, h2=0.07, h3=0.03 -> raw PDA eye CLOSED!)
+// (`va_channel_isi`: h0=0.22, h1=0.14, h2=0.07, h3=0.03 -> eye closed)
 // into the 3-tap DFE DUT (`dut_dfe_3tap`), verifying:
-//   - Before-DFE eye (`INP - INN`, closed!) vs. After-DFE eye (`SUMP - SUMN`, wide open!)
-//   - Bit-error-free sliced output `DOUTP - DOUTN` against delayed TX `BIT_MON`
+//   - Before-DFE eye (`INP - INN`) vs. after-DFE eye (`SUMP - SUMN`)
+//   - Bit errors of `DOUTP - DOUTN` against `BIT_TX`; zero errors in about 140 bits
+//     bounds the BER near 2e-2, not lower
 //
 // DUT interface contract (15-pin 3-tap DFE + data/error slicers):
 //   subckt dut_dfe_3tap INP INN CLK H1 H2 H3 VREF_ERR VDD VSS \
@@ -64,5 +65,5 @@ simulatorOptions options psfversion="1.4.0" \
 
 tran tran stop=t_stop errpreset=conservative maxstep=5p
 
-save BIT_TX CH_INP CH_INN SUMP SUMN DOUTP DOUTN
+save BIT_TX CLK_RX CH_INP CH_INN SUMP SUMN DOUTP DOUTN
 saveOptions options save=selected

@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes CDR TB — Closed-Loop JTF & Sinusoidal JTOL
+// Process-Independent SerDes CDR TB: Closed-Loop JTF & Sinusoidal JTOL
 // =============================================================================
 // Runs a closed-loop 10 Gb/s 2nd-order Bang-Bang PI CDR tracking a PRBS-7
 // NRZ stream modulated with calibrated Sinusoidal Jitter (`SJ` at frequency
@@ -10,7 +10,7 @@
 // Extracts:
 //   - Steady-state RMS & peak phase tracking error [mUI] after initial lock
 //   - Jitter Transfer Function magnitude `|JTF(f_sj)|` [linear / dB] & phase lag
-//   - Latency-aligned bit error count (`bit_errors == 0` -> JTOL pass!)
+//   - Bit errors in 1600 bits. This screens for slips; it bounds the BER only near 2e-3
 //
 // Increase `a_sj_uipp` (e.g. from 0.60 to 2.00 UIpp) to verify Bang-Bang
 // slew-rate limit breakdown and JTOL failure detection.

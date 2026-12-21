@@ -173,7 +173,7 @@
     {
       "id": 21,
       "prompt": "How do I accurately measure a dynamic comparator's input-referred noise and FoM in Spectre using PSS+PNOISE, and how should I cross-check it?",
-      "expected_output": "Should reference the bundled assets/tb/comparator/ suite and comparator.md: set harms >= 100 with autotstab=yes in PSS, use sampled full-spectrum PNOISE (noisetype=sampled, pnoisemethod=fullspectrum, pm0 jitterevent) at the latch threshold crossing, use the gain v_observe / vidin and integrate the squared V/sqrt(Hz) spectrum up to fclk/2, compute FoM1 = E_comp * sigma_n^2 and FoM2 = E_comp * sigma_n^2 * t_cmp, and cross-check with transient noise (noiseruns=1) by fitting decision counts at +vidin and -vidin, which separates offset from noise.",
+      "expected_output": "Should reference the bundled assets/tb/comparator/ suite and comparator.md: set harms >= 100 with autotstab=yes in PSS, use sampled full-spectrum PNOISE (noisetype=sampled, pnoisemethod=fullspectrum, pm0 jitterevent) at the latch threshold crossing, use the gain v_observe / vidin and integrate the squared V/sqrt(Hz) spectrum up to fclk/2, compute FoM1 = E_comp * sigma_n^2 and FoM2 = E_comp * sigma_n^2 * t_cmp, and cross-check with transient noise by fitting decision counts at +vidin and -vidin, which separates offset from noise.",
       "files": [
         "references/comparator.md",
         "references/simulation-and-verification.md",
@@ -210,7 +210,7 @@
     {
       "id": 25,
       "prompt": "My Spectre SAR ADC FFT shows ~0.3 bit worse ENOB than expected, huge raw output files, and an off-by-one sample mismatch. What Spectre and Maestro settings should I check?",
-      "expected_output": "Should check the Spectre X preset (cx or ax with -preset_override, not mx, which can cost ~0.3 bit ENOB), strobeoutput=strobeonly (with strobedelay < strobeperiod and filtering out Spectre's off-grid t=0 / t=t_stop endpoints) with save=selected to keep waveform files compact and avoid spectral leakage, noiseruns=1 for multi-cycle transient noise, 1-sample output-register latency alignment before FFT, and ADE Maestro pitfalls such as GUI-only fields or definitionFiles not exported cleanly to standalone decks.",
+      "expected_output": "Should check the Spectre X preset (cx or ax with -preset_override, not mx, which can cost ~0.3 bit ENOB), strobeoutput=strobeonly (with strobedelay < strobeperiod and filtering out Spectre's off-grid t=0 / t=t_stop endpoints) with save=selected to keep waveform files compact and avoid spectral leakage, 1-sample output-register latency alignment before FFT, and ADE Maestro pitfalls such as GUI-only fields or definitionFiles not exported cleanly to standalone decks.",
       "files": [
         "references/simulation-and-verification.md",
         "assets/tb/adc_top/tb_sar_adc_fft.scs"
@@ -280,7 +280,7 @@
     {
       "id": 32,
       "prompt": "How do I verify both full-ADC transient noise SNR against my analytical kT/C + comparator budget and measure Effective Resolution Bandwidth (ERBW) / RMS aperture jitter in Spectre?",
-      "expected_output": "Should point to assets/tb/adc_top/tb_sar_adc_trannoise_fft.scs (full-scale and small coherent sine with noiseruns=1 and a noisefmax above the noise bandwidth, extracting sigma_in_uvrms with its error and offset_lsb, checked against P_q + P_kTC + P_cmp; a grounded-input histogram is unreliable below about 0.5 LSB rms) and assets/tb/adc_top/tb_sar_adc_erbw_jitter.scs (4-frequency coherent prime-bin alter sweep spanning low-frequency to 2nd-Nyquist sub-sampling to extract ENOB(f_in), ERBW at 0.5-bit drop, and inverted RMS aperture jitter t_j_est_fs).",
+      "expected_output": "Should point to assets/tb/adc_top/tb_sar_adc_trannoise_fft.scs (full-scale and small coherent sine with a noisefmax above the noise bandwidth, extracting sigma_in_uvrms with its error and offset_lsb, checked against P_q + P_kTC + P_cmp; a grounded-input histogram is unreliable below about 0.5 LSB rms) and assets/tb/adc_top/tb_sar_adc_erbw_jitter.scs (4-frequency coherent prime-bin alter sweep spanning low-frequency to 2nd-Nyquist sub-sampling to extract ENOB(f_in), ERBW at 0.5-bit drop, and inverted RMS aperture jitter t_j_est_fs).",
       "files": [
         "assets/tb/adc_top/tb_sar_adc_trannoise_fft.scs",
         "assets/tb/adc_top/tb_sar_adc_erbw_jitter.scs",

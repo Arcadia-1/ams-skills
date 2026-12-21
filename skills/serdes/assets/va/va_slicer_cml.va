@@ -4,7 +4,7 @@
 // transient-noise sensitivity / BER verification:
 //   - Static input-referred offset `vos`
 //   - Dynamic decision hysteresis / memory `hysteresis_v` (shifts threshold by
-//     +/- 0.5*hysteresis_v opposing a bit flip from the previous decision!)
+//     +/- 0.5*hysteresis_v opposing a bit flip from the previous decision)
 //   - Per-cycle Gaussian input-referred RMS noise `vnoise_rms` (via $rdist_normal)
 //   - Finite clock-to-Q delay `t_ck2q`, optional overdrive-dependent regeneration
 //     time constant `tau_regen` (`t_ck2q_eff = t_ck2q + tau_regen*ln(vdd/|v_eff|)`)

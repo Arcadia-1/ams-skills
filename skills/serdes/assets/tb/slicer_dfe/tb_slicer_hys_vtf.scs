@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes Slicer TB — Sensitivity, VTF & Hysteresis Sweep
+// Process-Independent SerDes Slicer TB: Sensitivity, VTF & Hysteresis Sweep
 // =============================================================================
 // Sweeps differential input voltage `INP - INN` as a slow triangle ramp
 // (-v_span -> +v_span -> -v_span) across `2*n_half` clock cycles while strobing
@@ -26,7 +26,7 @@ parameters \
     vcm_in=0.5 \
     v_span=50m \
     f_clk=5G \
-    n_half=100 \
+    n_half=250 \
     temp_c=27
 
 parameters \

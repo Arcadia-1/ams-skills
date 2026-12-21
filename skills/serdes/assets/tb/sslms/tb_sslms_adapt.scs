@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes Adaptive Equalization TB — Sign-Sign LMS (SS-LMS)
+// Process-Independent SerDes Adaptive Equalization TB: Sign-Sign LMS (SS-LMS)
 // =============================================================================
 // Runs a live closed-loop 10 Gb/s Sign-Sign LMS adaptive receiver simultaneously
 // converging:
@@ -9,7 +9,7 @@
 //     `h1 -> 1.60*0.11 = 0.176 V`, `h2 -> 1.60*0.05 = 0.080 V`, `h3 -> 1.60*0.02 = 0.032 V`)
 //
 // Uses PRBS-9 (`511`-bit period) for rich decorrelated patterns and verifies
-// convergence accuracy, `DONE` freeze gating, and final equalized eye opening!
+// convergence accuracy, `DONE` freeze gating, and final equalized eye opening
 //
 // DUT interface contract (optional custom DFE/VGA or wrap behavioral models):
 //   subckt dut_sslms_dfe INP INN CLK H1 H2 H3 VREF_ERR VDD VSS \
@@ -82,5 +82,5 @@ simulatorOptions options psfversion="1.4.0" \
 
 tran tran stop=t_stop errpreset=moderate maxstep=10p
 
-save W_GAIN W_H1 W_H2 W_H3 DONE_G DONE_H1 DONE_H2 DONE_H3 SUMP SUMN CHP CHN
+save BIT_TX W_GAIN W_H1 W_H2 W_H3 DONE_G DONE_H1 DONE_H2 DONE_H3 SUMP SUMN CHP CHN
 saveOptions options save=selected

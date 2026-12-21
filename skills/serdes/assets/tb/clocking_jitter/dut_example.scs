@@ -1,0 +1,15 @@
+// Example circuit: the bundled behavioral models. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_clk_dcd_iq.va"
+ahdl_include "../../va/va_ctle_vga.va"
+
+// 5 % duty-cycle error, 6 degree I/Q error, 0.12 ps/mV supply sensitivity
+subckt dut_clk_dist CKI_P CKI_N CKQ_P CKQ_N VDCD_CAL VIQ_CAL VDD VSS CK0 CK90 CK180 CK270
+    XCK (CKI_P CKI_N CKQ_P CKQ_N VDCD_CAL VIQ_CAL VDD VSS CK0 CK90 CK180 CK270) va_clk_dcd_iq \
+        dcd_pct=5 iq_skew_deg=6 k_psij_ps_per_v=120
+ends dut_clk_dist
+
+// Input-referred supply coupling of 0.02 V/V
+subckt dut_ctle_vga INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN
+    XCTLE (INP INN VBOOST VOFF_CAL VDD VSS OUTP OUTN) va_ctle_vga psrr_v_per_v=0.02
+ends dut_ctle_vga

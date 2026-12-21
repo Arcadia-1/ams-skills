@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes Jitter TB — TX DDJ/DCD/SJ/RJ Decomposition & Bathtub
+// Process-Independent SerDes Jitter TB: TX DDJ/DCD/SJ/RJ Decomposition & Bathtub
 // =============================================================================
 // Drives two parallel 10 Gb/s PRBS-7 TX paths across a moderate causal lossy
 // channel (`channel_diff_lossy.scs`, `ch_len = 0.25 m`) for 560 UI (>= 4 full
@@ -11,7 +11,8 @@
 //
 // `analyze_clocking_jitter.py bathtub` extracts TIE, separates DCD, pattern-
 // locked DDJ, coherent SJ, and unbiased ANOVA RJ_rms, and extrapolates the
-// Dual-Dirac bathtub eye width down to `BER = 1e-12` (`TJ = DJ + 14.07*RJ`).
+// Dual-Dirac bathtub eye width down to `BER = 1e-12` (`TJ = DJ + 13.87*RJ` for
+// transition density 0.5).
 // =============================================================================
 
 simulator lang=spectre
@@ -78,5 +79,5 @@ simulatorOptions options psfversion="1.4.0" \
 
 tran tran stop=t_stop errpreset=conservative maxstep=4p
 
-save CLEAN_P CLEAN_N JIT_P JIT_N
+save C_BIT J_BIT CLEAN_P CLEAN_N JIT_P JIT_N
 saveOptions options save=selected

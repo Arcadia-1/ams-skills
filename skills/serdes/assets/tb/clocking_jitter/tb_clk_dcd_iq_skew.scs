@@ -1,5 +1,5 @@
 // =============================================================================
-// Process-Independent SerDes Clocking TB — Half-Rate DCD & Quadrature I/Q Skew
+// Process-Independent SerDes Clocking TB: Half-Rate DCD & Quadrature I/Q Skew
 // =============================================================================
 // Characterizes a four-phase half-rate / quarter-rate clock distribution path
 // (`CK0, CK90, CK180, CK270` at `f_clk = 5 GHz` for `10 Gb/s` half-rate SerDes)
