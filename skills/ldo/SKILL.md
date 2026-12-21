@@ -8,8 +8,9 @@ description: >
   large-signal dynamic PSRR, output impedance |Zout(f)|, noise decomposition,
   soft-start inrush and active discharge, foldback over-current protection,
   temperature drift and shutdown leakage, 3 Verilog-A macro-models (PMOS-pass,
-  capless, and full signoff model), and 9 standalone Spectre testbenches. Use for
-  any LDO sizing, compensation, stability, PSRR, protection, or Spectre signoff task.
+  capless, and full signoff model), 9 standalone Spectre testbenches, and a
+  license-free ngspice suite (PTM 180 nm). Use for
+  any LDO sizing, compensation, stability, PSRR, protection, or Spectre/ngspice simulation task.
 ---
 
 # LDO Regulator Skill
@@ -38,6 +39,12 @@ A process-independent engineering guide and 9-testbench Spectre signoff suite fo
 - `assets/tb/tb_ldo_dropout_tran.scs` — Deep `VDD` brown-out dip into dropout & triode-exit recovery overshoot + large-signal `100 mVpp` dynamic PSRR
 - `assets/tb/tb_ldo_temp_shdn.scs` — `-40..125 C` temperature drift, multi-decade $I_Q(I_{\text{load}})$ efficiency, and `EN = 0` shutdown leakage across temperature
 - `assets/tb/analyze_ldo.py` — Standalone PSF ASCII analyzer (`dc_reg`, `stb`, `psrr_zout_noise`, `tran`, `startup`, `ocp`, `esr_grid`, `dropout_tran`, `temp_shdn`)
+
+### ngspice Suite (`assets/ngspice/`)
+No commercial license or PDK needed; PTM 180 nm transistor-level PMOS-pass LDO:
+- `assets/ngspice/README.md` — script index, default results, and knob table
+- `assets/ngspice/run_ldo.py` — DC, loop gain, PSRR, noise, and load step in one run
+- `assets/ngspice/run_auto_design.py` — first sizing from output voltage and load, checked by an AC run
 
 ### Verilog-A Models (`assets/va/`)
 - `assets/va/va_ldo_pmos.va` — PMOS-pass LDO with physical triode dropout knee, Miller + `r_z`, white + $1/f$ noise, and breakable `FB_IN`

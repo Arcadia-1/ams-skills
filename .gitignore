@@ -25,3 +25,9 @@ psf/
 spectre.out
 models_corner.scs
 dut_subckt.scs
+
+# ngspice suite outputs (logs, plots, rendered netlists)
+WORK/
+
+# EVAS example outputs
+skills/evas-sim/output/
