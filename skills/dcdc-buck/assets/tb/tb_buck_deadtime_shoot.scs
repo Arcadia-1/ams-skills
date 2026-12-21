@@ -4,9 +4,9 @@
 // Drives the synchronous half-bridge power stage (`dut_halfbridge`) directly
 // at fixed CCM duty cycle (f_sw = 2 MHz, T_sw = 500 ns, D ~ 0.365) while
 // sweeping gate-drive dead-time `t_dead` via `alter` across 3 regimes:
-//   1. `tran_overlap` (-5 ns) : Negative dead-time -> cross-conduction shoot-through!
+//   1. `tran_overlap` (-5 ns) : Negative dead-time -> cross-conduction shoot-through.
 //   2. `tran_opt`     (10 ns) : Optimal non-overlapping dead-time -> peak efficiency
-//   3. `tran_long`    (60 ns) : Excessive dead-time -> heavy body-diode loss!
+//   3. `tran_long`    (60 ns) : Excessive dead-time -> heavy body-diode loss.
 //
 // Plug-in contract (`subckt dut_halfbridge VIN SW GH GL VSS`):
 //   Replace the default `va_buck_power_stage` wrapper with a transistor-level
@@ -78,7 +78,7 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-12 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-// Regime 1: Negative dead-time (-5 ns overlap -> shoot-through cross-conduction!)
+// Regime 1: Negative dead-time (-5 ns overlap -> shoot-through cross-conduction)
 tran_overlap tran stop=t_stop errpreset=conservative maxstep=2n
 
 // Regime 2: Optimal dead-time (+10 ns -> zero shoot-through, minimal body-diode loss)

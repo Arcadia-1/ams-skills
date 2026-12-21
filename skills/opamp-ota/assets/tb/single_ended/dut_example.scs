@@ -1,0 +1,7 @@
+// Example circuit: the bundled behavioral two-stage op amp. Replace it with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/va_ota_2stage.va"
+
+subckt dut_ota VIP VIN VOUT VDD VSS
+    XOTA (VIP VIN VOUT VDD VSS) va_ota_2stage
+ends dut_ota

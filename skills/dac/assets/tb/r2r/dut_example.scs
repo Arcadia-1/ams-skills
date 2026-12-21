@@ -1,0 +1,31 @@
+// Example circuit: transistor-level 8-bit voltage-mode R-2R ladder on the generic BSIM4
+// models. Replace it with your own netlist. Every leg, including the terminating one,
+// has the same switch size, because every leg must have the same total resistance.
+simulator lang=spectre
+
+subckt r2r_leg DIN OUT VREF VSS
+    MP1 (DB  DIN VREF VREF) pch w=5u  l=0.1u
+    MN1 (DB  DIN VSS  VSS)  nch w=2u  l=0.1u
+    MP2 (SW  DB  VREF VREF) pch w=25u l=0.1u
+    MN2 (SW  DB  VSS  VSS)  nch w=10u l=0.1u
+    R2R (SW  OUT) resistor r=20k
+ends r2r_leg
+
+subckt dut_r2r_dac DIN7 DIN6 DIN5 DIN4 DIN3 DIN2 DIN1 DIN0 VREF VSS VOUT
+    XT (VSS  N0   VREF VSS) r2r_leg
+    X0 (DIN0 N0   VREF VSS) r2r_leg
+    X1 (DIN1 N1   VREF VSS) r2r_leg
+    X2 (DIN2 N2   VREF VSS) r2r_leg
+    X3 (DIN3 N3   VREF VSS) r2r_leg
+    X4 (DIN4 N4   VREF VSS) r2r_leg
+    X5 (DIN5 N5   VREF VSS) r2r_leg
+    X6 (DIN6 N6   VREF VSS) r2r_leg
+    X7 (DIN7 VOUT VREF VSS) r2r_leg
+    R0 (N0 N1)   resistor r=10k
+    R1 (N1 N2)   resistor r=10k
+    R2 (N2 N3)   resistor r=10k
+    R3 (N3 N4)   resistor r=10k
+    R4 (N4 N5)   resistor r=10k
+    R5 (N5 N6)   resistor r=10k
+    R6 (N6 VOUT) resistor r=10k
+ends dut_r2r_dac

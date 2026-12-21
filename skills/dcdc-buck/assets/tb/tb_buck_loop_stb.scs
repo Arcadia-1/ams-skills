@@ -13,7 +13,7 @@
 //   - Summary   : pm_min_deg, worst_corner, gm_min_db, stb_pass
 //
 // Fault-injection negative test:
-//   Set `r_comp=50 c_comp=500p c_hf=100p` (wrong-zero/uncompensated) -> PM < 20 deg!
+//   Set `r_comp=50 c_comp=500p c_hf=100p` (wrong-zero/uncompensated) -> PM < 20 deg.
 //
 // Recommended Spectre X command:
 //   spectre +preset=cx +mt=2 -format psfascii tb_buck_loop_stb.scs

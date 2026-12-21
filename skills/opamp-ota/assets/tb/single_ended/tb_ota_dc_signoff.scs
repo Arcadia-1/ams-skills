@@ -14,7 +14,7 @@
 //                                    phase-reversal check
 //   4. `sweep_icmr_ac` : Level-shifted DC-servo AC sweep over VCM = 0.05..0.95*VDD
 //                        extracting true open-loop A_DM(Vcm) and CMRR(Vcm)
-//                        (-6 dB definition ICMR decoupled from output swing!)
+//                        (-6 dB definition ICMR decoupled from output swing)
 //   5. `dc_vdd`        : Operating supply voltage range (VDD swept 0.1..1.1*VDD
 //                        with 50 mV off-mid-rail probe so dead amps fail)
 //

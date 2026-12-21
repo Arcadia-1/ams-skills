@@ -12,7 +12,7 @@
 //   - Optional zero-current detection (`zcd_en=1`) using strictly monotonic
 //     negative-softplus blocking on LS reverse current (enabling clean DCM at
 //     light load while preserving full cross-conduction shoot-through whenever
-//     GH and GL overlap!)
+//     GH and GL overlap)
 //   - Quiescent bias current (`i_q`) drawn from VIN to VSS
 //
 // Interface contract (5-pin half-bridge power stage):
@@ -98,7 +98,7 @@ analog begin
                    + c_gs_ls * ddt(V(vg_ls, VSS));
     I(vg_ls, SW)  <+ c_gd_ls * ddt(V(vg_ls, SW));
 
-    // Square-law softplus MOSFET channel turn-on (zero subthreshold leakage when off!)
+    // Square-law softplus MOSFET channel turn-on (zero subthreshold leakage when off)
     v_sub     = 0.03 * v_in_eff;
     v_ov_span = 0.55 * v_in_eff;
 

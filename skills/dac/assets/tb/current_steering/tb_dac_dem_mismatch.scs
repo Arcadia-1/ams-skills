@@ -8,7 +8,7 @@
 //   2. `tran_dem`    (`DEM_EN = vdd_dig`) : First-order Data-Weighted Averaging
 //                                           (DWA) rotates thermometer cells every
 //                                           clock -> suppresses HD2/HD3 and shapes
-//                                           mismatch into +20 dB/dec high-pass noise!
+//                                           mismatch into +20 dB/dec high-pass noise.
 //
 // Uses `m_bin = 19` / `n_fft = 512` so fundamental, HD2, and HD3 all lie inside
 // the OSR = 4 signal band [0, fs/8], quantifying both in-band (OSR=4) and full-

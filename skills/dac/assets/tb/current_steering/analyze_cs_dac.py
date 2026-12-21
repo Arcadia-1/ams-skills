@@ -3,12 +3,12 @@
 
 Usage:
   python analyze_cs_dac.py static <psf_dir> [--n-codes 1024]
-  python analyze_cs_dac.py dynamic <psf_dir> [--n-fft 256] [--m-bin 29] [--fs 200e6]
-  python analyze_cs_dac.py twotone <psf_dir> [--n-fft 256] [--m-bin1 59] [--m-bin2 61] [--fs 200e6]
+  python analyze_cs_dac.py dynamic <psf_dir> [--n-fft 1024] [--m-bin 113] [--fs 200e6]
+  python analyze_cs_dac.py twotone <psf_dir> [--n-fft 1024] [--m-bin1 237] [--m-bin2 243] [--fs 200e6]
   python analyze_cs_dac.py glitch <psf_dir> [--t-rise 10e-9] [--t-fall 20e-9] [--lsb-v 1e-3]
-  python analyze_cs_dac.py sfdr_sweep <psf_dir> [--n-fft 256] [--osr 8] [--fs 200e6]
-  python analyze_cs_dac.py psrr_jitter <psf_dir> [--n-fft 256] [--osr 8] [--m-bin 67] [--m-rip 17]
-  python analyze_cs_dac.py compliance <psf_dir> [--n-fft 256] [--m-bin 29] [--fs 200e6]
+  python analyze_cs_dac.py sfdr_sweep <psf_dir> [--n-fft 1024] [--osr 8] [--fs 200e6]
+  python analyze_cs_dac.py psrr_jitter <psf_dir> [--n-fft 1024] [--osr 8] [--m-bin 269] [--m-rip 67]
+  python analyze_cs_dac.py compliance <psf_dir> [--n-fft 1024] [--m-bin 113] [--fs 200e6]
   python analyze_cs_dac.py dem <psf_dir> [--n-fft 512] [--m-bin 19] [--fs 200e6] [--osr-inband 4]
 """
 
@@ -121,7 +121,12 @@ def _measure_transition(
 
     tol = 0.5 * lsb_v
     outside = np.where(np.abs(vw - v_post) > tol)[0]
-    t_settle = float(tw[outside[-1] + 1] - t_edge) if (len(outside) > 0 and outside[-1] + 1 < len(tw)) else 0.0
+    if len(outside) == 0:
+        t_settle = 0.0
+    elif outside[-1] + 1 < len(tw):
+        t_settle = float(tw[outside[-1] + 1] - t_edge)
+    else:
+        t_settle = float("nan")  # never settled inside the window
 
     return {
         "step_mv": (v_post - v_pre) * 1e3,
@@ -487,15 +492,15 @@ def main(argv: list[str] | None = None) -> int:
 
     p_dy = sub.add_parser("dynamic")
     p_dy.add_argument("psf_dir", type=Path)
-    p_dy.add_argument("--n-fft", type=int, default=256)
+    p_dy.add_argument("--n-fft", type=int, default=1024)
     p_dy.add_argument("--m-bin", type=int, default=None)
     p_dy.add_argument("--fs", type=float, default=200e6)
 
     p_tt = sub.add_parser("twotone")
     p_tt.add_argument("psf_dir", type=Path)
-    p_tt.add_argument("--n-fft", type=int, default=256)
-    p_tt.add_argument("--m-bin1", type=int, default=59)
-    p_tt.add_argument("--m-bin2", type=int, default=61)
+    p_tt.add_argument("--n-fft", type=int, default=1024)
+    p_tt.add_argument("--m-bin1", type=int, default=237)
+    p_tt.add_argument("--m-bin2", type=int, default=243)
     p_tt.add_argument("--fs", type=float, default=200e6)
 
     p_gl = sub.add_parser("glitch")
@@ -506,25 +511,25 @@ def main(argv: list[str] | None = None) -> int:
 
     p_sw = sub.add_parser("sfdr_sweep")
     p_sw.add_argument("psf_dir", type=Path)
-    p_sw.add_argument("--n-fft", type=int, default=256)
+    p_sw.add_argument("--n-fft", type=int, default=1024)
     p_sw.add_argument("--osr", type=int, default=8)
     p_sw.add_argument("--fs", type=float, default=200e6)
-    p_sw.add_argument("--bins", type=int, nargs="+", default=[7, 29, 67, 113])
+    p_sw.add_argument("--bins", type=int, nargs="+", default=[29, 113, 269, 451])
 
     p_pj = sub.add_parser("psrr_jitter")
     p_pj.add_argument("psf_dir", type=Path)
-    p_pj.add_argument("--n-fft", type=int, default=256)
+    p_pj.add_argument("--n-fft", type=int, default=1024)
     p_pj.add_argument("--osr", type=int, default=8)
-    p_pj.add_argument("--m-bin", type=int, default=67)
-    p_pj.add_argument("--m-rip", type=int, default=17)
+    p_pj.add_argument("--m-bin", type=int, default=269)
+    p_pj.add_argument("--m-rip", type=int, default=67)
     p_pj.add_argument("--fs", type=float, default=200e6)
     p_pj.add_argument("--v-rip-pp", type=float, default=0.05)
     p_pj.add_argument("--t-jitter-rms", type=float, default=5e-12)
 
     p_cp = sub.add_parser("compliance")
     p_cp.add_argument("psf_dir", type=Path)
-    p_cp.add_argument("--n-fft", type=int, default=256)
-    p_cp.add_argument("--m-bin", type=int, default=29)
+    p_cp.add_argument("--n-fft", type=int, default=1024)
+    p_cp.add_argument("--m-bin", type=int, default=113)
     p_cp.add_argument("--fs", type=float, default=200e6)
     p_cp.add_argument("--drop-pct", type=float, default=1.0)
 

@@ -3,12 +3,12 @@
 
 Usage:
   python analyze_bandgap.py temp_line <psf_dir>
-  python analyze_bandgap.py startup <psf_dir> [--t-delay 2e-6]
+  python analyze_bandgap.py startup <psf_dir> [--t-delay 2e-6] [--vref-nom 0.6]
   python analyze_bandgap.py psrr_noise <psf_dir>
   python analyze_bandgap.py stb <psf_dir>
   python analyze_bandgap.py trim <psf_dir> [--target-v <V>]
   python analyze_bandgap.py brownout <psf_dir>
-  python analyze_bandgap.py en_leak <psf_dir> [--max-start-leak-na 50.0]
+  python analyze_bandgap.py en_leak <psf_dir> [--max-start-leak-na 10.0]
   python analyze_bandgap.py load_step <psf_dir>
   python analyze_bandgap.py bias_currents <psf_dir> [--vdd-nom 1.2] [--vos-step-mv 3.0]
 """
@@ -69,12 +69,18 @@ def _settling_time(
         return 0.0
     idx = int(out[-1])
     if idx + 1 >= len(tw):
-        return float(tw[-1] - t_start)
+        return float("nan")  # never settled inside the window
     e0, e1 = float(err[idx]), float(err[idx + 1])
     frac = (e0 - tol_abs) / max(e0 - e1, 1e-30)
     frac = min(max(frac, 0.0), 1.0)
     t_cross = float(tw[idx] + frac * (tw[idx + 1] - tw[idx]))
     return max(t_cross - t_start, 0.0)
+
+
+def _vref_dc(psf_dir: Path) -> float:
+    """VREF of the operating point: a core stuck at zero current has perfect PSRR."""
+    f = _find_optional(psf_dir, ["dcOp.dc", "*dcOp*.dc"])
+    return float(parse_psf_ascii(f)["VREF"][0]) if f is not None else float("nan")
 
 
 def analyze_temp_line(psf_dir: Path) -> dict[str, float]:
@@ -96,8 +102,9 @@ def analyze_temp_line(psf_dir: Path) -> dict[str, float]:
     vdd = dl["VDD"] if "VDD" in dl else dl[next(iter(dl))]
     vl = dl["VREF"]
     v_hi = float(vl[-1])
-    in_reg = vl >= 0.99 * v_hi
-    idx_min = int(np.where(in_reg)[0][0]) if np.any(in_reg) else 0
+    # Lowest supply above which VREF stays within +/-1 % of its value at the top of the sweep
+    outside = np.where(np.abs(vl - v_hi) > 0.01 * abs(v_hi))[0]
+    idx_min = int(outside[-1]) + 1 if len(outside) else 0
     vdd_min = float(vdd[idx_min])
 
     reg_m = vdd >= (vdd_min + 0.1)
@@ -115,20 +122,22 @@ def analyze_temp_line(psf_dir: Path) -> dict[str, float]:
         "tc_box_ppm_per_c": tc_ppm,
         "vdd_min_1pct_v": vdd_min,
         "line_reg_mv_per_v": line_reg,
+        "vref_max_over_line_sweep_v": float(np.max(vl)),
     }
     if "VSUP:p" in dt:
         res["iq_27c_ua"] = float(abs(np.interp(27.0, temp, dt["VSUP:p"])) * 1e6)
     return res
 
 
-def analyze_startup(psf_dir: Path, *, t_delay: float) -> dict[str, object]:
+def analyze_startup(psf_dir: Path, *, t_delay: float, vref_nom: float) -> dict[str, object]:
     f = find_single(psf_dir, ["*.tran", "tran.tran*"])
     d = parse_psf_ascii(f)
     t = d["time"]
     vref = d["VREF"]
 
     v_final = float(np.mean(vref[t >= 0.9 * float(t[-1])]))
-    started = v_final > 0.1
+    # A circuit stuck at a wrong but non-zero output must not count as started
+    started = abs(v_final - vref_nom) <= 0.05 * vref_nom
     m = t >= t_delay
     tw, vw = t[m], vref[m]
 
@@ -162,6 +171,7 @@ def analyze_psrr_noise(psf_dir: Path) -> dict[str, float]:
     vrms = math.sqrt(max(trapz(vn**2, fn), 0.0))
 
     return {
+        "vref_dc_v": _vref_dc(psf_dir),
         "psrr_dc_db": float(psrr[0]),
         "psrr_10khz_db": at(1e4),
         "psrr_100khz_db": at(1e5),
@@ -179,7 +189,7 @@ def analyze_stb(psf_dir: Path) -> dict[str, object]:
     # Spectre `stb` outputs loopGain = T(s): negative DC feedback has Re(T(0)) < 0
     # (phase ~= +/-180 deg) when iprobe is oriented forward (LOOP_OUT -> LOOP_IN).
     neg_fb = bool(float(np.real(lg_raw[0])) < 0.0)
-    lg = -lg_raw if neg_fb else lg_raw
+    lg = -lg_raw
 
     mag_db = 20.0 * np.log10(np.maximum(np.abs(lg), 1e-30))
     phase_deg = np.degrees(np.unwrap(np.angle(lg)))
@@ -193,14 +203,18 @@ def analyze_stb(psf_dir: Path) -> dict[str, object]:
             pm_deg = 180.0 + float(phase_deg[i] + frac * (phase_deg[i + 1] - phase_deg[i]))
             break
 
-    gm_db = float("inf")
-    for i in range(len(phase_deg) - 1):
+    if not neg_fb:  # margins have no meaning for a positive-feedback loop
+        pm_deg = float("nan")
+
+    gm_db = float("inf") if neg_fb else float("nan")
+    for i in range(len(phase_deg) - 1 if neg_fb else 0):
         if phase_deg[i] >= -180.0 > phase_deg[i + 1]:
             frac = (-180.0 - phase_deg[i]) / (phase_deg[i + 1] - phase_deg[i])
             gm_db = -float(mag_db[i] + frac * (mag_db[i + 1] - mag_db[i]))
             break
 
     return {
+        "vref_dc_v": _vref_dc(psf_dir),
         "net_negative_feedback": neg_fb,
         "dc_phase_raw_deg": dc_phase_raw,
         "dc_loop_gain_db": float(mag_db[0]),
@@ -330,7 +344,9 @@ def analyze_brownout(
             if len(idx_half) > 0:
                 vdd_turnon_slow = float(vdd_s[int(idx_half[0])])
 
-    dead_state_free = bool(recovered and slow_started and (v_post_glitch >= v_lock_min))
+    dead_state_free = bool(
+        v_pre >= v_lock_min and recovered and slow_started and (v_post_glitch >= v_lock_min)
+    )
     return {
         "vref_pre_dip_v": v_pre,
         "vref_dip_min_v": v_dip_min,
@@ -352,7 +368,7 @@ def analyze_en_leak(
     t_on1: float = 10e-6,
     t_off2: float = 55e-6,
     t_on2: float = 85e-6,
-    max_start_leak_na: float = 50.0,
+    max_start_leak_na: float = 10.0,
 ) -> dict[str, object]:
     f = find_single(psf_dir, ["tran.tran.tran", "tran.tran", "*.tran.tran", "*.tran"])
     d = parse_psf_ascii(f)
@@ -391,6 +407,9 @@ def analyze_en_leak(
         v_target=vref_on2,
         tol_abs=0.01 * max(abs(vref_on2), 1e-6),
     )
+
+    if vref_on1 < 0.25 or vref_on2 < 0.25:  # the core never locked, so there is no wake-up time
+        t_wake1_s = t_wake2_s = float("nan")
 
     kick_w = (t >= t_on1) & (t <= t_on1 + 20e-6)
     i_start_peak_ua = float(np.max(i_st[kick_w]) * 1e6)
@@ -579,7 +598,7 @@ def analyze_bias_currents(
             (0.5 * (tc_vp + tc_vm) - vref_tc_nom) / max(vos_step_mv, 1e-9)
         )
     else:
-        res["vos_tc_sensitivity_ppm_per_mv"] = 0.0
+        res["vos_tc_sensitivity_ppm_per_mv"] = float("nan")
 
     return res
 
@@ -594,6 +613,7 @@ def main(argv: list[str] | None = None) -> int:
     p_st = sub.add_parser("startup")
     p_st.add_argument("psf_dir", type=Path)
     p_st.add_argument("--t-delay", type=float, default=2e-6)
+    p_st.add_argument("--vref-nom", type=float, default=0.6, help="expected VREF; started_cleanly needs 5 %% accuracy")
 
     p_pn = sub.add_parser("psrr_noise")
     p_pn.add_argument("psf_dir", type=Path)
@@ -610,7 +630,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_en = sub.add_parser("en_leak")
     p_en.add_argument("psf_dir", type=Path)
-    p_en.add_argument("--max-start-leak-na", type=float, default=50.0)
+    p_en.add_argument("--max-start-leak-na", type=float, default=10.0)
 
     p_ls = sub.add_parser("load_step")
     p_ls.add_argument("psf_dir", type=Path)
@@ -624,7 +644,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.mode == "temp_line":
         res: object = analyze_temp_line(args.psf_dir)
     elif args.mode == "startup":
-        res = analyze_startup(args.psf_dir, t_delay=args.t_delay)
+        res = analyze_startup(args.psf_dir, t_delay=args.t_delay, vref_nom=args.vref_nom)
     elif args.mode == "psrr_noise":
         res = analyze_psrr_noise(args.psf_dir)
     elif args.mode == "stb":

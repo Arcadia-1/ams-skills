@@ -10,7 +10,7 @@
 //                          (`dr_load = 0%`) -> baseline `hd2_matched_dbc`.
 //   3. `tran_mismatched` : `alter` introduces `dr_mis = 2%` P/N load mismatch ->
 //                          proves R_load asymmetry converts even-order CM ripple
-//                          into differential `hd2_mismatched_dbc`!
+//                          into differential `hd2_mismatched_dbc`.
 //
 // DUT interface contract (10-bit differential Current-Steering DAC):
 //   subckt dut_cs_dac DIN9 DIN8 DIN7 DIN6 DIN5 DIN4 DIN3 DIN2 DIN1 DIN0 VDD VSS IOUTP IOUTN
@@ -34,8 +34,8 @@ parameters \
     v_term_start=-0.3 \
     v_term_dyn=0.0 \
     fs=200M \
-    n_fft=256 \
-    m_bin=29 \
+    n_fft=1024 \
+    m_bin=113 \
     amp_fs=0.98 \
     n_warmup=8 \
     tr=20p \

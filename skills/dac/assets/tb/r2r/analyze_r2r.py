@@ -76,7 +76,12 @@ def _settle_time(
     win_m = (t >= t_start) & (t <= t_end - 5e-9)
     tw, vw = t[win_m], v[win_m]
     outside = np.where(np.abs(vw - v_post) > tol_v)[0]
-    t_set = float(tw[outside[-1] + 1] - t_start) if (len(outside) > 0 and outside[-1] + 1 < len(tw)) else 0.0
+    if len(outside) == 0:
+        t_set = 0.0
+    elif outside[-1] + 1 < len(tw):
+        t_set = float(tw[outside[-1] + 1] - t_start)
+    else:
+        t_set = float("nan")  # never settled inside the window
     return v_pre, v_post, t_set
 
 

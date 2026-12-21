@@ -3,7 +3,7 @@
 // =============================================================================
 // Uses an inline lossless reciprocal Tian balun (`diff_stb_probe`) built purely
 // from standard Spectre primitives (`vcvs`, `cccs`, `iprobe` — zero analogLib
-// dependency!) to extract BOTH loop gains in one simulation at identical DC bias:
+// dependency) to extract BOTH loop gains in one simulation at identical DC bias:
 //   - `stb_dm`: Differential-Mode loop gain T_DM(s) -> A0_DM, UGF_DM, PM_DM, GM_DM
 //   - `stb_cm`: Common-Mode (CMFB) loop gain T_CM(s) -> A0_CM, UGF_CM, PM_CM, GM_CM
 //
@@ -11,7 +11,7 @@
 //   subckt dut_fd_ota VIP VIN VOCM VCM_FB VOP VON VDD VSS
 //   (In closed-loop use, connect VCM_FB to a matched R_cm/C_cm divider on VOP/VON;
 //    placing that divider AFTER `diff_stb_probe` puts BOTH DM and CMFB loops
-//    cleanly through IPRB_DM and IPRB_CM!)
+//    cleanly through IPRB_DM and IPRB_CM)
 // =============================================================================
 
 simulator lang=spectre
@@ -68,7 +68,7 @@ VVOCM (VOCM 0) vsource dc=vocm type=dc
 I0    (VIP VIN VOCM VCM_FB VOP_OTA VON_OTA VDD VSS) dut_fd_ota
 I_PRB (VOP_OTA VON_OTA VOP VON) diff_stb_probe
 
-// Common-mode sensing divider placed AFTER diff_stb_probe so stb_cm breaks CMFB cleanly!
+// Common-mode sensing divider placed AFTER diff_stb_probe so stb_cm breaks CMFB cleanly.
 RCM_P (VOP VCM_FB) resistor r=rcm
 RCM_N (VON VCM_FB) resistor r=rcm
 

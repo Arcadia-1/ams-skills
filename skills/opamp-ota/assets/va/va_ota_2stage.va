@@ -101,8 +101,8 @@ analog begin
         I(n1, VOUT)     <+ c_c * ddt(V(n1, VOUT));
     end
 
-    // 2nd stage: inverting common-source gain stage (so total VIP -> VOUT is non-inverting!)
-    // n1 falls when VIP > VIN -> (V(n1) - vmid_rail) < 0 -> i_stg2 < 0 -> sources current into VOUT!
+    // 2nd stage: inverting common-source gain stage (so total VIP -> VOUT is non-inverting)
+    // n1 falls when VIP > VIN -> (V(n1) - vmid_rail) < 0 -> i_stg2 < 0 -> sources current into VOUT.
     gm2_eff   = gm2 * (1e-3 + 0.999 * s_vdd);
     i_out_eff = i_out_max * (1e-3 + 0.999 * s_vdd);
     v_lin2    = i_out_eff / gm2_eff;

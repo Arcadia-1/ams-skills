@@ -7,10 +7,10 @@
 //   - Code-dependent unit-cell output impedance (`r_cell`, `c_cell`):
 //       Each steered unit cell places r_cell || (1 / j*w*c_cell) in parallel with
 //       the active output node, reproducing exact textbook Lin & Bult differential
-//       HD3 = (N_tot * R_L / (4 * Z_cell(f)))^2 and high-frequency SFDR roll-off!
+//       HD3 = (N_tot * R_L / (4 * Z_cell(f)))^2 and high-frequency SFDR roll-off.
 //   - Injectable MSB weight mismatch `dm_msb` (static DNL/INL + distortion)
-//   - Injectable MSB-vs-LSB timing skew `t_skew` (physical major-carry glitch impulse!)
-//   - Injectable output-side resistance asymmetry `dr_pn` (exposes even-order HD2!)
+//   - Injectable MSB-vs-LSB timing skew `t_skew` (physical major-carry glitch impulse)
+//   - Injectable output-side resistance asymmetry `dr_pn` (exposes even-order HD2)
 //   - Smooth compliance headroom roll-off near `VDD - v_ov_min` & thermal noise `in_lsb`
 
 `include "constants.vams"

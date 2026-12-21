@@ -29,6 +29,7 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
+dcOp  dc
 ac    ac start=1 stop=100M dec=20 annotate=status
 noise (VREF 0) noise start=10 stop=10M dec=20 annotate=status
 

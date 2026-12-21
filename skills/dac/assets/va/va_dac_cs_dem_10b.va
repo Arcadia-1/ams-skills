@@ -7,9 +7,9 @@
 //   - Switchable first-order Data-Weighted Averaging (`DEM_EN` pin or `dem_en=1`):
 //       dem_en=0 -> static thermometer selection [0 .. k_msb-1] (HD2/HD3 spurs)
 //       dem_en=1 -> rotating DWA pointer ptr <- (ptr + k_msb) mod 15 (1st-order
-//                   (1 - z^-1) high-pass mismatch shaping!)
+//                   (1 - z^-1) high-pass mismatch shaping)
 //   - Charge-conserving code-dependent unit output impedance (`r_cell`, `c_cell`):
-//       reproduces high-frequency Lin & Bult Z_out(f) HD3/SFDR roll-off!
+//       reproduces high-frequency Lin & Bult Z_out(f) HD3/SFDR roll-off.
 //   - Smooth output compliance compression knee at `v_comp_max` (1% current drop
 //     at V_out = v_comp_max at nominal VDD, tracking VDD headroom).
 //   - Supply modulation (`psrr_g`, `psrr_asym`) producing both direct feedthrough

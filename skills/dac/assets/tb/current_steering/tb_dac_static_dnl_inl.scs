@@ -51,7 +51,7 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-5 vabstol=1e-8 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-// Strobe at 0.85*ts within each code slot (strobedelay < strobeperiod!)
+// Strobe at 0.85*ts within each code slot (strobedelay < strobeperiod)
 tran tran stop=n_codes*ts errpreset=moderate \
     strobeperiod=ts strobedelay=0.85*ts strobeoutput=strobeonly
 

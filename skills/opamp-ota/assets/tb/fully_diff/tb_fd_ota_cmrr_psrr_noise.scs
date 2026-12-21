@@ -4,7 +4,7 @@
 // Instantiates four matched FD-OTA replicas (with external CMFB resistive sense)
 // to measure all differential and common-mode rejection metrics in one AC+noise
 // run:
-//   - I_DM : Open-loop differential DC-servo replica (1 Gohm + 1 F -> 0.16 nHz)
+//   - I_DM : Open-loop differential DC-servo replica (noiseless 10 Mohm + 1 F -> 16 nHz)
 //            -> A_DM(f) and exact differential input-referred `noise` (via single
 //            source VSRC_DM feeding +/-0.5 VCVS splitter so iprobe=VSRC_DM is exact)
 //   - I_CM : Closed-loop inverting (-1) bridge driven by AC 1 V common-mode
@@ -29,6 +29,7 @@ parameters \
     rload=1M \
     rf=100k \
     rcm=500k \
+    rdc_noise=10M \
     temp_c=27
 
 VVOCM (VOCM 0) vsource dc=vocm type=dc
@@ -41,7 +42,8 @@ EVIP_DM (VIP_DM    VOCM N_SRC 0) vcvs gain=0.5
 EVIN_DM (VIN_DM_AC 0    N_SRC 0) vcvs gain=-0.5
 // Purely differential DC servo (keeps VOP_DM == VON_DM at DC, open at f >= 1 Hz)
 ESRV_DM (N_SRV_DM VOCM VOP_DM VON_DM) vcvs gain=0.5
-RSRV_DM (N_SRV_DM VIN_DM)    resistor  r=1G
+// Noiseless 10 Mohm, not 1 Gohm: gate leakage would shift the bias and add shot noise
+RSRV_DM (N_SRV_DM VIN_DM)    resistor  r=rdc_noise isnoisy=no
 CSRV_DM (VIN_DM   VIN_DM_AC) capacitor c=1.0
 
 I_DM    (VIP_DM VIN_DM VOCM VCMFB_DM VOP_DM VON_DM VDD_DM VSS_DM) dut_fd_ota

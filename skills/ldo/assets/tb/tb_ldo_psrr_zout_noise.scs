@@ -19,8 +19,8 @@ parameters \
     vdd_in=1.2 \
     vref=0.9 \
     iload=1m \
-    cload=100p \
-    resr=0.5 \
+    cload=2.2u \
+    resr=200m \
     temp_c=27
 
 // 1. PSRR & Noise replica

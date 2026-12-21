@@ -1,0 +1,45 @@
+// Example circuits: replace them with your own netlist.
+// dut_bandgap and dut_bandgap_stb are a small transistor-level sub-1 V current-mode
+// bandgap on the generic BSIM4 models. The bipolar model is synthetic.
+// dut_bandgap_signoff wraps the behavioral model, which has trim, enable and fault switches.
+simulator lang=spectre
+ahdl_include "../va/va_bgr_signoff.va"
+
+model pnp_unit bjt type=pnp is=2e-17 bf=5 rb=50 re=5 eg=1.17 xti=3.5 cje=50f
+
+// The PMOS mirror inverts, so the R1 + Q2 node drives the non-inverting input (MN1).
+subckt bgr_core VDD VREF LOOP_OUT LOOP_IN VSS
+    MP1 (NX   LOOP_IN VDD VDD) pch w=20u l=2u
+    MP2 (NY   LOOP_IN VDD VDD) pch w=20u l=2u
+    MP3 (VREF LOOP_IN VDD VDD) pch w=20u l=2u
+    MP4 (NB   LOOP_IN VDD VDD) pch w=10u l=2u
+    Q1  (VSS VSS NX) pnp_unit
+    Q2  (VSS VSS NE) pnp_unit m=8
+    R1  (NY NE) resistor r=9.1k
+    R2A (NX VSS) resistor r=108k
+    R2B (NY VSS) resistor r=108k
+    R3  (VREF VSS) resistor r=49.5k
+    MN1 (ND       NY NT VSS) nch w=20u l=2u
+    MN2 (LOOP_OUT NX NT VSS) nch w=20u l=2u
+    MP5 (ND       ND VDD VDD) pch w=5u l=2u
+    MP6 (LOOP_OUT ND VDD VDD) pch w=5u l=2u
+    MN3 (NT NB VSS VSS) nch w=5u l=2u
+    MN4 (NB NB VSS VSS) nch w=5u l=2u
+    CC  (LOOP_IN VDD) capacitor c=5p
+    // Startup: pulls the mirror gate low until VREF is up
+    MP7 (NS VSS VDD VDD) pch w=0.5u l=10u
+    MN7 (NS VREF VSS VSS) nch w=5u l=0.5u
+    MN8 (LOOP_IN NS VSS VSS) nch w=1u l=0.5u
+ends bgr_core
+
+subckt dut_bandgap VDD VREF VSS
+    XCORE (VDD VREF NG NG VSS) bgr_core
+ends dut_bandgap
+
+subckt dut_bandgap_stb VDD VREF LOOP_OUT LOOP_IN VSS
+    XCORE (VDD VREF LOOP_OUT LOOP_IN VSS) bgr_core
+ends dut_bandgap_stb
+
+subckt dut_bandgap_signoff VDD EN VTRIM VREF IPTAT IZTC ISTART_MON VSS
+    XBGR (VDD EN VTRIM VREF IPTAT IZTC ISTART_MON VSS) va_bgr_signoff v_os_err=vos_inj
+ends dut_bandgap_signoff

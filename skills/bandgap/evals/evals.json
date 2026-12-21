@@ -10,7 +10,7 @@
     {
       "id": 2,
       "prompt": "Why does a 3 mV opamp input offset cause ~30 mV error and severe temperature drift in a bandgap reference?",
-      "expected_output": "Should show that opamp V_os adds directly to Delta_V_BE and is amplified by (1 + R2/R1) ~= 10x, producing both large DC error and an uncompensated PTAT TC drift; recommend large-area PMOS input pair, larger emitter ratio M (8-24), chopping/auto-zeroing, and trimming.",
+      "expected_output": "Should show that opamp V_os adds directly to Delta_V_BE and is amplified by (1 + R2/R1) ~= 10x, producing a large DC error, plus about 25-30 ppm/C of drift per mV if the offset is PTAT (a constant offset adds drift only once a PTAT trim corrects it); recommend large-area PMOS input pair, larger emitter ratio M (8-24), chopping/auto-zeroing, and trimming.",
       "files": ["references/bandgap-fundamentals.md"]
     },
     {
@@ -28,7 +28,7 @@
     {
       "id": 5,
       "prompt": "Why must I verify loop stability on a bandgap core opamp when the bandgap has both positive and negative feedback loops, and how do I set up the Spectre stb testbench?",
-      "expected_output": "Should explain that the unit PNP branch forms positive feedback (r_e) while the M*PNP + R1 branch forms negative feedback (r_e + R1), giving net DC loop gain T_net(0) = -A_ol*gm_mir*R1, warn about M*C_j parasitics rolling off the negative branch early, and point to assets/tb/tb_bgr_stb.scs, analyze_bandgap.py stb, and assets/va/va_bgr_core.va.",
+      "expected_output": "Should explain that the unit PNP branch forms positive feedback (r_e) while the M*PNP + R1 branch forms negative feedback (r_e + R1), giving net DC loop gain T_net(0) = -A_ol*gm_mir*R1, state that with an inverting PMOS mirror the R1 + Q2 node drives the non-inverting input, warn about M*C_j parasitics rolling off the negative branch early, and point to assets/tb/tb_bgr_stb.scs, analyze_bandgap.py stb, and assets/va/va_bgr_core.va.",
       "files": ["references/bandgap-fundamentals.md", "references/simulation-and-verification.md", "assets/tb/tb_bgr_stb.scs", "assets/va/va_bgr_core.va"]
     },
     {
@@ -41,7 +41,7 @@
       "id": 7,
       "prompt": "Why is an emitter area ratio of M = 8 (a 3x3 common-centroid BJT array) so commonly chosen in CMOS bandgaps?",
       "expected_output": "Should explain that 1 unit BJT surrounded by 8 matched units in a 3x3 common-centroid array maximizes matching while giving ln(8) = 2.079, keeping the required gain ratio R2/R1 (~10) and offset amplification moderate.",
-      "files": ["references/bandgap-fundamentals.md"]
+      "files": []
     },
     {
       "id": 8,

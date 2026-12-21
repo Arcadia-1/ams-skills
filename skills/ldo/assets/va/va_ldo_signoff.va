@@ -114,7 +114,7 @@ analog begin
     I(vea1, VSS) <+ (V(vea1, VSS) - v_err) / 1.0e3 + c_p3 * ddt(V(vea1, VSS));
 
     // 4. VDD-referenced EA output stage with slew-current limit & split gate caps
-    //    Net OTA current is zero at DC steady state -> zero tanh compression across load!
+    //    Net OTA current is zero at DC steady state -> zero tanh compression across load.
     gm_ea      = a_ea / ro_ea;
     i_ea_lin   = gm_ea * V(vea1, VSS) + (V(vg, VDD) + en_eff * vsg0) / ro_ea;
     i_ea_drive = en_eff * i_ea_max * tanh(i_ea_lin / i_ea_max);
