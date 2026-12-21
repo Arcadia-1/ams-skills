@@ -17,9 +17,19 @@ Every subdirectory under `skills/` is an **independently installable AI agent sk
 | **Power & Reference** | [`bandgap/`](bandgap/SKILL.md) | Kuijk/Brokaw & Banba Sub-1 V Bandgap Reference | Temp/line (`TC [ppm/C]`), 5-bit trim, dead-state startup & brownout glitch, EN startup-leak audit, load/cap step, companion `I_PTAT`/`I_ZTC` bias, `stb`, PSRR/noise (9 TB decks, 3 VA) |
 | **Power & Reference** | [`supervisor/`](supervisor/SKILL.md) | Nano-Power POR/BOR & On-Chip Temp Sensor / TSD | `por_bor` (thresholds/hysteresis/low-VDD clamp/`I_q`, 3-decade ramp-rate `t_rst`, negative-VDD glitch immunity, 3-bit programmable BOR) & `temp_sensor` (`-40..125 C` 1-pt/2-pt curvature, `deg C/V` PSRR, `mK_rms` noise & chopping, hysteretic TSD — 7 TB decks, 2 VA) |
 
+### Verilog-A tools
+
+| Skill | Scope |
+|---|---|
+| [`veriloga/`](veriloga/SKILL.md) | Verilog-A language authoring; self-contained |
+| [`evas-sim/`](evas-sim/SKILL.md) | EVAS event-driven simulation and example library |
+| [`openvaf/`](openvaf/SKILL.md) | OpenVAF compilation and ngspice OSDI runs |
+
+These teach a language or a simulator, so the validator exempts them from the testbench part of the layout below.
+
 ## Canonical Skill Layout Contract
 
-Every skill under `skills/<skill-name>/` follows the same predictable layout (enforced by [`../scripts/validate_repo.py`](../scripts/validate_repo.py)):
+Every circuit skill under `skills/<skill-name>/` follows the same predictable layout (enforced by [`../scripts/validate_repo.py`](../scripts/validate_repo.py)):
 
 ```text
 skills/<skill-name>/
@@ -31,6 +41,7 @@ skills/<skill-name>/
 │   └── simulation-and-verification.md   # Spectre verification methodology (standardized name)
 ├── assets/
 │   ├── va/                              # Process-independent Verilog-A behavioral models
+│   ├── ngspice/                         # Optional license-free suites on common/ngspice/
 │   └── tb/
 │       ├── README.md                    # Mandatory testbench suite index & DUT contract
 │       └── [<suite>/]                   # Multi-block/topology skills group into self-contained suites;

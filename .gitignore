@@ -15,9 +15,19 @@ extract_text.py
 # Raw source materials
 raw_materials/
 
+# Local generated presentation handbooks & QA datasets (binary PPTX/PDF/JSONL; distribute via GitHub Releases)
+docs/handbooks/
+docs/qa-dataset/
+
 # Spectre simulation outputs and local PDK/DUT hooks
 psf/
 *.ahdlSimDB/
 spectre.out
 models_corner.scs
 dut_subckt.scs
+
+# ngspice suite outputs (logs, plots, rendered netlists)
+WORK/
+
+# EVAS example outputs
+skills/evas-sim/output/

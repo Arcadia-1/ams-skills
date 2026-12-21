@@ -11,8 +11,9 @@ description: >
   DM+CM stb, 5-replica DC-servo CMRR/4R-bridge/PSRR+/PSRR-/noise, multi-method
   ICMR & swing-vs-RL & VIDR phase reversal, closed-loop AC/group-delay/Zout/
   Zout_cm/Zin/OTA gm, large-signal slew/settling, coherent THD/HD2/HD3/BW_full,
-  power-ramp & supply-surge/CM-step robustness). Use for any analog amplifier
-  sizing, stability, CMFB, noise, or Spectre X signoff verification task.
+  power-ramp & supply-surge/CM-step robustness), plus license-free ngspice suites
+  (5T OTA and two-stage Miller op amp on PTM 180 nm). Use for any analog amplifier
+  sizing, stability, CMFB, noise, Spectre X signoff, or ngspice simulation task.
 ---
 
 # OpAmp & OTA Skill
@@ -36,6 +37,11 @@ A process-independent engineering guide and **Spectre X (`+preset=cx`)** signoff
 Plug in external `models_corner.scs` + `dut_subckt.scs` (or smoke-test with repo-root `common/models_generic_bsim4.scs` / bundled Verilog-A models):
 - `assets/tb/single_ended/` — 8 `.scs` decks (`tb_ota_stb_ac.scs`, `tb_ota_cmrr_psrr_noise.scs`, `tb_ota_dc_signoff.scs`, `tb_ota_cl_zout_gm.scs`, `tb_ota_slew_settle.scs`, `tb_ota_thd_fpbw.scs`, `tb_ota_power_ramp.scs`, `tb_ota_supply_surge_cmstep.scs`) + `analyze_ota.py`
 - `assets/tb/fully_diff/` — 10 `.scs` decks (`tb_fd_ota_dm_cm_stb.scs`, `tb_fd_ota_cmrr_psrr_noise.scs`, `tb_fd_ota_dc_signoff.scs`, `tb_fd_ota_cl_zout_gm.scs`, `tb_fd_ota_slew_settle.scs`, `tb_fd_ota_thd_fpbw.scs`, `tb_fd_ota_power_ramp.scs`, `tb_fd_ota_supply_surge_cmstep.scs`, `tb_fd_ota_sc_closed_loop.scs`, `tb_fd_ota_gain_swing.scs`) + `analyze_fd_ota.py`
+
+### ngspice Suites (`assets/ngspice/`)
+No commercial license or PDK needed; PTM 180 nm transistor-level circuits (index: `assets/ngspice/README.md`):
+- `assets/ngspice/five_transistor/run_ota.py` — 5T OTA DC transfer, AC gain/bandwidth, and noise
+- `assets/ngspice/two_stage/run_opamp.py` — two-stage Miller op amp operating point, AC, pole-zero, and open/closed-loop noise
 
 ### Verilog-A Behavioral Models (`assets/va/`)
 - `assets/va/va_ota_2stage.va` — 2-stage Miller opamp with `r_z`, slew limiting, smooth rail clamp, finite ICMR & VDD turn-on, offset/tempco, CMRR/PSRR+/PSRR−, input capacitance, and white + $1/f$ noise

@@ -90,6 +90,7 @@
       "prompt": "How do I characterize LDO output temperature drift, multi-decade IQ(Iload) current efficiency, and EN=0 shutdown leakage across -40 to 125 C in one Spectre deck?",
       "expected_output": "Should point to assets/tb/tb_ldo_temp_shdn.scs and analyze_ldo.py temp_shdn: run active dc_temp (-40..125 C), dc_iq_load (10 uA..10 mA), and alter EN=0/ILOAD=0 dc_shdn_temp (-40..125 C) to extract vout_27c_v, tc_ppm_per_c, iq_light/full_ua, current_eff_light/full_pct, i_shdn_27c_na, and i_shdn_125c_ua.",
       "files": ["references/simulation-and-verification.md", "assets/tb/tb_ldo_temp_shdn.scs", "assets/va/va_ldo_signoff.va"]
-    }
+    },
+    {"id": 16, "prompt": "Size a 1.8 V, 50 mA LDO without a commercial simulator and check its phase margin.", "expected_output": "Should run assets/ngspice/run_auto_design.py --vout 1.8 --iload 50, report feedback resistors, pass-device multiplier, compensation and the simulated phase margin, and note that the error amplifier is not resized and signoff needs the Spectre decks with a real PDK.", "files": ["assets/ngspice/README.md", "assets/ngspice/run_auto_design.py"]}
   ]
 }

@@ -318,6 +318,15 @@
         "assets/tb/adc_top/analyze_adc_top.py",
         "references/robustness-and-system.md"
       ]
+    },
+    {
+      "id": 35,
+      "prompt": "I have no Spectre license. Characterize a StrongARM comparator for waveform, input-referred noise and transfer curve, and give me the FoM.",
+      "expected_output": "Should run assets/ngspice/comparator/run_tran_strongarm_comp.py, report sigma_n from the single-point probit method over 1000 cycles, average power, Tcmp and both FoM values from fom_report.txt, and say that the PTM 45 nm models and injected noise source are for comparison, not signoff.",
+      "files": [
+        "assets/ngspice/README.md",
+        "assets/ngspice/comparator/run_tran_strongarm_comp.py"
+      ]
     }
   ]
 }

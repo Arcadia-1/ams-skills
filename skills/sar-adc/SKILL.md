@@ -16,9 +16,10 @@ description: >
   droop/decap, transient-noise FFT + grounded histogram, dynamic PSRR & CMRR,
   input driver & AA RC settling, 4-frequency ERBW & aperture jitter, and
   4-channel TI-SAR mismatch & digital calibration), plus power-delivery LDO
-  guidance integrated with the standalone `ldo` skill. Use for any SAR ADC
-  design, sizing budget, submodule analysis, debugging, or Spectre verification
-  task.
+  guidance integrated with the standalone `ldo` skill, and license-free ngspice
+  suites for the StrongARM comparator and bootstrapped switch. Use for any SAR ADC
+  design, sizing budget, submodule analysis, debugging, or Spectre/ngspice
+  verification task.
 ---
 
 # SAR ADC Skill
@@ -84,6 +85,11 @@ Every fundamental SAR ADC building block has standalone Spectre decks and a zero
 - `assets/tb/sar_logic/` — `tb_sar_logic_timing.scs` (4-frame closed-loop timing & near-metastable stress), `analyze_sar_logic.py`
 - `assets/tb/adc_top/` — `tb_sar_adc_fft.scs` (coherent ENOB/SNDR/SFDR/THD), `tb_sar_adc_ramp_dnl.scs` (ramp DNL/INL & usable full-swing check), `tb_sar_adc_twotone_imd.scs` (near-Nyquist two-tone IMD2/IMD3), `tb_sar_adc_vref_droop.scs` (reference buffer droop & decap recovery), `tb_sar_adc_trannoise_fft.scs` (trannoise FFT + grounded-input histogram), `tb_sar_adc_psrr_cmrr.scs` (dynamic supply ripple PSRR & input Vcm CMRR), `tb_sar_adc_input_driver.scs` (driver/AA RC kickback settling), `tb_sar_adc_erbw_jitter.scs` (4-frequency ERBW & aperture jitter inversion), `tb_ti_sar_mismatch.scs` (4-channel TI-SAR mismatch spurs & foreground O/G/skew calibration), `analyze_adc_top.py`
 - For ADC power-delivery LDO verification (`dc_reg_dropout`, `stb`, `psrr_zout_noise`, `load_line_tran`), use the dedicated [`skills/ldo/`](../ldo/SKILL.md) skill (`../ldo/assets/tb/`).
+
+### ngspice Suites (`assets/ngspice/`)
+No commercial license or PDK needed; transistor-level blocks on public PTM models (index: `assets/ngspice/README.md`):
+- `assets/ngspice/comparator/run_tran_strongarm_comp.py` — StrongARM waveform, probit noise, ramp, and FoM at 45 nm; the folder also sweeps width, input amplitude, and common mode
+- `assets/ngspice/bootstrap/run_tran_bts.py` — bootstrapped switch gate boost and on-resistance against NMOS/PMOS/CMOS switches
 
 ### Verilog-A Behavioral Library (`assets/va/`)
 Extend these Spectre-verified behavioral models for Phase 1–3 verification instead of rewriting from scratch (see `assets/va/README.md`):

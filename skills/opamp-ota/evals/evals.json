@@ -138,6 +138,7 @@
       "prompt": "How do I run 5 corners x 2 supplies x 3 temperatures plus a 200-run Monte Carlo for an OTA in Spectre and check every transistor stays in saturation?",
       "expected_output": "Should reference ../../common/tb/tb_pvt_mc_wrapper_template.scs: one netlist per corner with sweep vdd { sweep temp { dc restart=no; info what=oppoint where=rawfile } }, audit all *.info files with analyze_op_region.py (flags region off/triode/breakdown and |Vds|-|Vdsat| below e.g. 50 mV), and split Monte Carlo into batches with the same seed and firstrun=1, 51, 101, 151 (numruns=50) pooled by analyze_mc.py.",
       "files": ["references/simulation-and-verification.md", "references/signoff-testbench-methodology.md"]
-    }
+    },
+    {"id": 24, "prompt": "Simulate a two-stage Miller op amp with open-source tools and tell me whether the second pole and RHP zero are far enough from the unity-gain frequency.", "expected_output": "Should run assets/ngspice/two_stage/run_opamp.py, compare the extracted non-dominant pole and first RHP zero with the unity-gain frequency, report phase margin, and warn that 1/f noise uses simulator defaults.", "files": ["assets/ngspice/README.md", "assets/ngspice/two_stage/run_opamp.py"]}
   ]
 }
