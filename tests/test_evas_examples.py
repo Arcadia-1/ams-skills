@@ -12,6 +12,8 @@ import pytest
 
 pytest.importorskip("evas")
 SKILL = Path(__file__).resolve().parents[1] / "skills/evas-sim"
+# The full analysis runs four 5.5 ms simulations at once, too much for a CI machine; run its short deck
+LONG = {"gain_extraction": "tb_gain_extraction.scs"}
 GROUPS = sorted(p.parent.relative_to(SKILL).as_posix() for p in SKILL.glob("examples/*/*/tb_*.scs"))
 
 
@@ -22,8 +24,8 @@ def test_example(tmp_path: Path, group: str) -> None:
     folder = skill / group
     env = dict(os.environ, MPLBACKEND="Agg")
     runs = [[sys.executable, s.name] for s in sorted(folder.glob("analyze_*.py"))]
-    if not runs:
-        deck = next(folder.glob("tb_*.scs"))
+    if not runs or folder.name in LONG:
+        deck = folder / LONG[folder.name] if folder.name in LONG else next(folder.glob("tb_*.scs"))
         runs = [[sys.executable, "-m", "evas", "simulate", deck.name, "-o", str(skill / "output" / folder.name)]]
     runs += [[sys.executable, s.name] for s in sorted(folder.glob("validate_*.py"))]
     for command in runs:
