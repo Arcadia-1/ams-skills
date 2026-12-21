@@ -2,28 +2,43 @@
 
 Process-independent Analog & Mixed-Signal (AMS) IC design skills, Verilog-A behavioral model libraries, and standalone **Spectre X** testbench suites for agentic IC design.
 
-> Formerly `sar-adc-skills` — organized into a clean, non-overlapping multi-skill AMS repository where every circuit domain is an independently installable AI agent skill sharing a unified, process-independent Spectre verification foundation.
+> Formerly `sar-adc-skills`; now also holds `veriloga-skills`, the ngspice circuits of `analog-circuit-skills`, and the `awesome-ams-skills` list — organized into a clean, non-overlapping multi-skill AMS repository where every circuit domain is an independently installable AI agent skill sharing a unified, process-independent Spectre verification foundation.
 
-## Included Skills (10 Domains)
+## Included Skills (10 circuit domains, 3 Verilog-A tools)
 
 See [`skills/README.md`](skills/README.md) for the full domain taxonomy and canonical directory contract.
 
 | Domain | Skill | Coverage | Refs | Verilog-A | Spectre TBs | Evals |
 |---|---|---|---|---|---|---|
-| **Data Converters** | [**`skills/sar-adc/`**](skills/sar-adc/SKILL.md) | SAR ADC architecture, CDAC (binary & sub-radix-2), StrongARM & Miyahara comparators, bootstrapped switch, sync/async SAR logic, coherent FFT & ramp DNL/INL | 10 | 18 (`behavioral_10b/` + `tutorial_4b/` + block models) | 5 suites (`comparator`, `bootstrap`, `cdac`, `sar_logic`, `adc_top` — 20 `.scs` decks) | 34 |
+| **Data Converters** | [**`skills/sar-adc/`**](skills/sar-adc/SKILL.md) | SAR ADC architecture, CDAC (binary & sub-radix-2), StrongARM & Miyahara comparators, bootstrapped switch, sync/async SAR logic, coherent FFT & ramp DNL/INL | 10 | 18 (`behavioral_10b/` + `tutorial_4b/` + block models) | 5 suites (`comparator`, `bootstrap`, `cdac`, `sar_logic`, `adc_top` — 20 `.scs` decks) | 35 |
 | **Data Converters** | [**`skills/dac/`**](skills/dac/SKILL.md) | Current-Steering (segmented thermometer+binary, Pelgrom INL yield, $Z_{\text{out}}(f)$ Nyquist SFDR sweep, dynamic PSRR/jitter, output compliance, DWA/DEM mismatch shaping, glitch impulse) & R-2R Ladder DACs | 3 | 6 models | 2 suites (`current_steering`, `r2r` — 9 `.scs` decks) | 16 |
 | **Clocking & RF** | [**`skills/pll/`**](skills/pll/SKILL.md) | Integer-N CP-PLL, Fractional-N $\Delta\Sigma$ (MASH 1-1-1) PLL, All-Digital PLL (TDC-ADPLL & Bang-Bang ADPLL), multi-band LC/Ring VCO & DCO, PFD/CP compliance, TSPC/MMD, AFC band-cal & lock-detect, ref-spur FFT, PSRR, noise budget & $N \times I_{\text{CP}}$ scaling | 7 | 12 models | 7 suites (`vco`, `pfd_cp`, `divider`, `tdc_dco`, `int_n_pll`, `frac_n_pll`, `adpll` — 17 `.scs` decks) | 22 |
 | **Clocking & RF** | [**`skills/oscillator/`**](skills/oscillator/SKILL.md) | Fundamental-mode Pierce Crystal Oscillators (BVD model, Vittoz negative-$R$ & $C_0$ shunting, $\ge 5\times$ startup margin, drive level $P_{\text{xtal}} < 100\ \mu\text{W}$, $C_L$ pullability, full-$Q$ PSS+PNOISE) & On-Chip Dual-Cap RC Relaxation Oscillators (composite TC, comparator-delay cancellation, 5-bit trim & cold startup, period/C2C jitter & duty) | 3 | 2 models | 2 suites (`xo`, `rc_osc` — 7 `.scs` decks) | 12 |
 | **Wireline / SerDes** | [**`skills/serdes/`**](skills/serdes/SKILL.md) | Causal lossy channels (`SDD21`/`SDD11`/`SCD21`/TDR/SBR/`nport` `.s4p`/FEXT-NEXT), CML/VML TX & 4-tap FFE, `R_term(V)`, CTLE/VGA peaking/`P1dB`/`HD3`/noise/offset cal, slicers (`trannoise`/`Clk-to-Q`/SH/VTF) & 3-tap DFE, SS-LMS, bridged T-coil ($2.83\times$ BW), CDR (BBPD/PI/JTF/JTOL), PAM4 (RLM/3-eye/1-tap DFE), half-rate DCD/IQ skew & `BER=1e-12` jitter bathtub, full link top | 6 | 15 models | 10 suites (`channel`, `tx_ffe`, `ctle_vga`, `slicer_dfe`, `sslms`, `tcoil`, `cdr`, `pam4`, `clocking_jitter`, `link_top` — 35 TB decks) | 37 |
-| **Analog Core** | [**`skills/opamp-ota/`**](skills/opamp-ota/SKILL.md) | Single-ended & fully differential OpAmps/OTAs (5T, telescopic, folded cascode, 2-stage Miller + `R_z`, CMFB), 29-item industrial signoff suite (`iprobe`/Tian DM+CM `stb`, CMRR/4R-bridge/PSRR±/noise, multi-method ICMR/swing-vs-$R_L$/VIDR, $Z_{\text{out,DM}}$/$Z_{\text{out,CM}}$/OTA $g_m$, slew, coherent THD/$\text{BW}_{\text{full}}$, power-ramp & supply-surge) | 4 | 2 models | 2 suites (`single_ended`, `fully_diff` — 18 `.scs` decks) | 20 |
-| **Power & Reference** | [**`skills/ldo/`**](skills/ldo/SKILL.md) | External-cap PMOS-pass, capless (OCL), and NMOS-pass LDOs: dropout, line/load reg, 9-pt ESR stability tunnel, soft-start/inrush, foldback OCP short recovery, large-signal dropout transient, PSRR(f)/$|Z_{\text{out}}(f)|$/noise, temp & shutdown leakage | 3 | 3 models | 1 suite (9 `.scs` decks) | 15 |
+| **Analog Core** | [**`skills/opamp-ota/`**](skills/opamp-ota/SKILL.md) | Single-ended & fully differential OpAmps/OTAs (5T, telescopic, folded cascode, 2-stage Miller + `R_z`, CMFB), 29-item industrial signoff suite (`iprobe`/Tian DM+CM `stb`, CMRR/4R-bridge/PSRR±/noise, multi-method ICMR/swing-vs-$R_L$/VIDR, $Z_{\text{out,DM}}$/$Z_{\text{out,CM}}$/OTA $g_m$, slew, coherent THD/$\text{BW}_{\text{full}}$, power-ramp & supply-surge) | 4 | 2 models | 2 suites (`single_ended`, `fully_diff` — 18 `.scs` decks) | 24 |
+| **Power & Reference** | [**`skills/ldo/`**](skills/ldo/SKILL.md) | External-cap PMOS-pass, capless (OCL), and NMOS-pass LDOs: dropout, line/load reg, 9-pt ESR stability tunnel, soft-start/inrush, foldback OCP short recovery, large-signal dropout transient, PSRR(f)/$|Z_{\text{out}}(f)|$/noise, temp & shutdown leakage | 3 | 3 models | 1 suite (9 `.scs` decks) | 16 |
 | **Power & Reference** | [**`skills/dcdc-buck/`**](skills/dcdc-buck/SKILL.md) | Synchronous Step-Down Buck DC-DC Converters: DCM/CCM efficiency & 6-term loss budget, ripple & SW stress, soft-start inrush, DCM/CCM load & line steps, PCMC slope comp & 4-corner averaged `stb`, cycle-by-cycle OCP short recovery, `PSRR(f)` & coherent switching-spur FFT, dead-time shoot-through vs. body-diode sweep | 3 | 3 models | 1 suite (8 `.scs` decks) | 12 |
 | **Power & Reference** | [**`skills/bandgap/`**](skills/bandgap/SKILL.md) | Classic Kuijk/Brokaw (~1.22 V) & Banba sub-1 V bandgap references: PTAT+CTAT curvature TC (`ppm/C`), 5-bit digital trim, brownout/glitch dead-state recovery, EN startup turn-off audit, load/cap step, companion `I_PTAT`/`I_ZTC` bias & `V_os` TC sensitivity, `stb`, PSRR/noise | 2 | 3 models | 1 suite (9 `.scs` decks) | 15 |
 | **Power & Reference** | [**`skills/supervisor/`**](skills/supervisor/SKILL.md) | Nano-power Power-On Reset (POR), 3-bit programmable Brown-Out Reset (BOR), ratiometric BJT/CMOS On-Chip Temperature Sensor, & hysteretic Over-Temperature Shutdown (TSD): thresholds/hysteresis, low-VDD clamp, 3-decade ramp rates, glitch immunity, `-40..125°C` 1-pt/2-pt curvature, `°C/V` PSRR, `mK_rms` noise & chopping | 3 | 2 models | 2 suites (`por_bor`, `temp_sensor` — 7 `.scs` decks) | 12 |
 
+### Verilog-A tool skills
+
+| Skill | Role | Refs | Evals |
+|---|---|---|---|
+| [**`skills/veriloga/`**](skills/veriloga/SKILL.md) | Verilog-A syntax and semantics; self-contained, no simulator needed | 4 | 5 |
+| [**`skills/evas-sim/`**](skills/evas-sim/SKILL.md) | Event-driven simulation of voltage-mode Verilog-A with [EVAS](https://github.com/Arcadia-1/EVAS), 14 example groups, no commercial license | – | 10 |
+| [**`skills/openvaf/`**](skills/openvaf/SKILL.md) | Compile Verilog-A device models with OpenVAF and run them in ngspice | 3 | 8 |
+
+### Run without a commercial license
+
+The `sar-adc`, `opamp-ota` and `ldo` skills also carry transistor-level ngspice suites on public PTM models:
+[comparator and bootstrapped switch](skills/sar-adc/assets/ngspice/README.md),
+[5T OTA and two-stage op amp](skills/opamp-ota/assets/ngspice/README.md),
+[PMOS-pass LDO](skills/ldo/assets/ngspice/README.md).
+
 ## Shared Verification Foundation (`common/`)
 
-All 10 skills share a single, zero-PDK verification core under [`common/`](common/README.md):
+The 10 circuit skills share a single, zero-PDK verification core under [`common/`](common/README.md):
 
 - **[`common/psf_utils.py`](common/psf_utils.py)** — Zero-dependency Python (`numpy` only) Spectre PSF ASCII parser (real `tran`/`dc`/`noise`/`pss`/`pnoise` + complex `ac`/`stb`/`sp`), `extract_uniform_strobe`, coherent single-tone FFT (`ENOB`/`SNDR`/`SNR`/`SFDR`/`THD`/`HD2`/`HD3`), coherent two-tone `IMD3`, endpoint `DNL`/`INL`, IEEE-1139 phase-noise-to-RMS-jitter integration, and SerDes `SBR`/`eye`/`mixed-mode S-param` extractors.
 - **[`common/models_generic_bsim4.scs`](common/models_generic_bsim4.scs)**, **[`common/models_sky130_minimal.scs`](common/models_sky130_minimal.scs)**, & **[`common/models_asap7_minimal.scs`](common/models_asap7_minimal.scs)** — Open-source foundry-free BSIM4, SkyWater 130 nm silicon-calibrated BSIM4.5 (Apache-2.0), and ASAP7 7 nm FinFET BSIM-CMG (BSD-3-Clause) minimal TT Spectre models.
@@ -33,7 +48,7 @@ All guides, Verilog-A models, and Spectre testbenches are **100% process-indepen
 
 ## Quick Start
 
-Install all 10 skills (or only the domains you need) using [`scripts/install_skills.sh`](scripts/install_skills.sh):
+Install all 13 skills (or only the domains you need) using [`scripts/install_skills.sh`](scripts/install_skills.sh):
 
 ```bash
 # Install all skills into .claude/skills (default)
@@ -101,11 +116,17 @@ python3 -B scripts/validate_repo.py
 - **Spectre X / RF TBs** ([index](skills/oscillator/assets/tb/README.md)): [xo/](skills/oscillator/assets/tb/xo/README.md) (4 `.scs` decks + `analyze_xo.py`) & [rc_osc/](skills/oscillator/assets/tb/rc_osc/README.md) (3 `.scs` decks + `analyze_rc_osc.py`).
 - **Verilog-A**: `va_xo_amp`, `va_rc_osc`.
 
+### 11. Verilog-A Tool Skills
+- **`veriloga`**: [modules-ports-disciplines.md](skills/veriloga/references/modules-ports-disciplines.md), [analog-contributions.md](skills/veriloga/references/analog-contributions.md), [events-state-control.md](skills/veriloga/references/events-state-control.md), [operators-system-tasks.md](skills/veriloga/references/operators-system-tasks.md), plus a template and small language examples.
+- **`evas-sim`**: [example library](skills/evas-sim/examples/README.md) covering converters, comparators, logic, calibration, stimuli and measurement.
+- **`openvaf`**: [install.md](skills/openvaf/references/install.md), [supported_features.md](skills/openvaf/references/supported_features.md), [troubleshooting.md](skills/openvaf/references/troubleshooting.md), plus resistor, MOSFET and varactor examples.
+
 ## Repository Layout
 
 ```text
 ams-skills/
 ├── common/                       # Shared PSF parser, open-source Sky130/ASAP7/BSIM4 models & universal TBs
+│   └── ngspice/                  # Shared ngspice runner & PTM models
 ├── scripts/
 │   ├── validate_repo.py          # Multi-skill offline CI validator & contract checker
 │   └── install_skills.sh         # One-command symlink installer for AI agents
@@ -120,15 +141,16 @@ ams-skills/
 │   ├── ldo/                      # [Power & Ref]     LDO Regulators (9 TBs, 3 VA)
 │   ├── dcdc-buck/                # [Power & Ref]     Synchronous Step-Down Buck DC-DC (8 TBs, 3 VA)
 │   ├── bandgap/                  # [Power & Ref]     Bandgap References (9 TBs, 3 VA)
-│   └── supervisor/               # [Power & Ref]     POR/BOR & Temp Sensor / TSD (2 TB suites, 7 decks, 2 VA)
+│   ├── supervisor/               # [Power & Ref]     POR/BOR & Temp Sensor / TSD (2 TB suites, 7 decks, 2 VA)
+│   ├── veriloga/                 # [Verilog-A]       Language authoring
+│   ├── evas-sim/                 # [Verilog-A]       EVAS event-driven simulation & example library
+│   └── openvaf/                  # [Verilog-A]       OpenVAF + ngspice device models
+├── docs/ecosystem.md             # Related open-source projects
+├── tests/                        # pytest checks (ngspice suites, Verilog-A skills)
 └── .github/workflows/
     └── validate.yml              # GitHub Actions validation workflow
 ```
 
 ## Related Repositories
 
-- [Arcadia-1/awesome-ams-skills](https://github.com/Arcadia-1/awesome-ams-skills) — Curated portal of AMS IC design agent skills
-- [Arcadia-1/virtuoso-bridge-lite](https://github.com/Arcadia-1/virtuoso-bridge-lite) — Remote Cadence Virtuoso / Spectre automation bridge
-- [Arcadia-1/ADCToolbox](https://github.com/Arcadia-1/ADCToolbox) — ADC characterization, diagnosis, and calibration toolbox
-- [Arcadia-1/analog-circuit-skills](https://github.com/Arcadia-1/analog-circuit-skills) — Open-source ngspice + PTM single-block analog circuit skills (zero commercial license)
-- [Arcadia-1/circuits-and-systems-classroom](https://github.com/Arcadia-1/circuits-and-systems-classroom) — Interactive web classroom and mathematical derivations for AMS circuits & systems
+See [docs/ecosystem.md](docs/ecosystem.md).

@@ -10,6 +10,9 @@ Automatically discovers and validates every skill under `skills/*`:
   6. All relative Markdown links and SKILL.md backtick paths exist on disk
   7. All `ahdl_include` paths inside Spectre `.scs` decks exist on disk
   8. Python syntax, CLI `--help`, and unit tests for `common/psf_utils.py` & runners
+
+Circuit skills follow the full layout contract. Tool skills (TOOL_SKILLS) teach a
+language or a simulator, so they have no Spectre testbench suite of their own.
 """
 
 from __future__ import annotations
@@ -30,13 +33,16 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKILLS_ROOT = ROOT / "skills"
 
+# Language and simulator skills, exempt from the circuit testbench layout
+TOOL_SKILLS = {"evas-sim", "openvaf", "veriloga"}
+
 # Terms prohibited in public process-independent documentation and assets
 LEAK_RE = re.compile(
-    r"tsmc|gf22|fdx|globalfoundries|gpdk045|nmos1v|pmos1v|28nm|28 nm|22nm|22 nm|\bzzs\b|nch_|pch_|"
+    r"tsmc|gf22|fdx|globalfoundries|gpdk045|nmos1v|pmos1v|28nm|28 nm|22nm|22 nm|\bzzs\b|(?<![a-z])[np]ch_|"
     r"_mac\b|crn28|hpc\+|thu-|nesthorn|larain|zhangz|/home/|/usr/pack|peters_01|"
     r"cfmom|rupolym|sc8t|slvt|ulvt|ehvt|raw_materials|sar_logic_11b_diff|"
     r"01-course|02-design|03-nonidealities|04-sampling|05-pvt|06-image|"
-    r"taped-out|11b_zzs|sar_11b|bwp12t|sar-adc-11b-zzs|wait --|wait —|ajdust",
+    r"c018bcd|bcd gen|restricted secret|taped-out|11b_zzs|sar_11b|bwp12t|sar-adc-11b-zzs|wait --|wait —|ajdust",
     re.IGNORECASE,
 )
 
@@ -55,6 +61,8 @@ def main() -> int:
         if p.is_file()
         and ".git" not in p.parts
         and ".venv" not in p.parts
+        and "WORK" not in p.parts
+        and ".pytest_cache" not in p.parts
         and "__pycache__" not in p.parts
         and not p.relative_to(ROOT).as_posix().startswith(("docs/handbooks/", "docs/qa-dataset/"))
         and p.name != ".DS_Store"
@@ -65,7 +73,7 @@ def main() -> int:
     for p in all_files:
         rel = p.relative_to(ROOT).as_posix()
         raw = p.read_bytes()
-        if b"\r" in raw:
+        if b"\r" in raw and b"\0" not in raw:  # skip binary files such as PNG
             errors.append(f"CRLF found in {rel}")
         if rel not in SKIP_LEAK_FILES:
             text = raw.decode("utf-8", errors="replace")
@@ -137,14 +145,15 @@ def main() -> int:
                         errors.append(f"{sname} eval {e['id']} missing file: {f}")
 
         # Canonical hierarchy checks
-        if not (sdir / "references/simulation-and-verification.md").exists():
-            errors.append(f"{sname}: missing references/simulation-and-verification.md")
-        tb_root = sdir / "assets/tb"
-        if not (tb_root / "README.md").exists():
-            errors.append(f"{sname}: missing assets/tb/README.md")
-        for sub_tb in sorted(p for p in tb_root.iterdir() if p.is_dir()):
-            if any(sub_tb.glob("*.scs")) and not (sub_tb / "README.md").exists():
-                errors.append(f"{sname}: TB suite {sub_tb.name}/ missing README.md")
+        if sname not in TOOL_SKILLS:
+            if not (sdir / "references/simulation-and-verification.md").exists():
+                errors.append(f"{sname}: missing references/simulation-and-verification.md")
+            tb_root = sdir / "assets/tb"
+            if not (tb_root / "README.md").exists():
+                errors.append(f"{sname}: missing assets/tb/README.md")
+            for sub_tb in sorted(p for p in tb_root.iterdir() if p.is_dir()):
+                if any(sub_tb.glob("*.scs")) and not (sub_tb / "README.md").exists():
+                    errors.append(f"{sname}: TB suite {sub_tb.name}/ missing README.md")
 
         # References coverage in SKILL.md & root README.md
         ref_files = sorted(p.name for p in (sdir / "references").glob("*.md"))
@@ -193,6 +202,8 @@ def main() -> int:
         p
         for p in py_files
         if p.name.startswith(("analyze_", "run_"))
+        # EVAS example scripts run a simulation at once and need the evas-sim package
+        and SKILLS_ROOT / "evas-sim/examples" not in p.parents
     )
     for script in cli_scripts:
         res = subprocess.run(

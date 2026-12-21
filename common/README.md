@@ -12,6 +12,7 @@ Shared, process-independent helper assets and universal device/statistical chara
   - `tb_mc_offset_template.scs` + `analyze_mc.py` — Spectre `montecarlo` mismatch offset statistics (`mean`, `1σ`, `3σ`, parametric `yield`)
   - `tb_pvt_mc_wrapper_template.scs` + `analyze_op_region.py` (+ `analyze_mc.py`) — nested `vdd` × `temp` sweep with an operating-point dump per point, MOS saturation audit, and reproducible Monte Carlo batches (`firstrun`)
   - `tb_ring_process_mon.scs` + `analyze_ring_mon.py` — 5-stage CMOS ring-oscillator PVT speed & power monitor
+- **[`ngspice/`](ngspice/README.md)** — Runner, parsers and public PTM models for the license-free ngspice suites
 
 ## Running Standalone Decks with Spectre X
 
