@@ -7,7 +7,7 @@
       "prompt": "I have a Verilog-A clock divider model. Can you help me simulate it with EVAS?",
       "expectations": [
         "Reads the .va file before attempting simulation",
-        "Checks for unsupported constructs (I() <+, ddt, idt) before proceeding",
+        "Checks for unsupported constructs such as I() <+ before proceeding",
         "Provides evas simulate or evas run command",
         "Explains that tran.csv is the primary artifact and strobe.txt / tran.png are optional outputs"
       ],

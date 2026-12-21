@@ -1,6 +1,8 @@
 # Shared AMS Testbench Utilities (`common/`)
 
-Shared, process-independent helper assets and universal device/statistical characterization decks used across all 7 skills in `ams-skills` (`skills/sar-adc/`, `skills/dac/`, `skills/pll/`, `skills/serdes/`, `skills/opamp-ota/`, `skills/ldo/`, `skills/bandgap/`):
+Shared parsers, models, runners and device-level decks. `scripts/install_skills.sh --copy` puts this folder inside each copied skill.
+
+- **`run_deck.py`** — Runs one Spectre deck with its example circuit, or with yours (`--dut`, `--models`)
 
 - **`psf_utils.py`** — Zero-dependency Spectre PSF ASCII parser (real `tran`/`dc`/`noise`/`pss`/`pnoise` + complex `ac`/`stb`/`sp`), `extract_uniform_strobe`, threshold crossing interpolator, coherent single-tone FFT (`ENOB`/`SNDR`/`SNR`/`SFDR`/`THD`/`HD2`/`HD3`), coherent two-tone `IMD3`, endpoint `DNL`/`INL`, IEEE-1139 phase-noise-to-RMS-jitter integration, and SerDes signal-integrity helpers (`sbr_cursor_metrics`, `eye_diagram_metrics`, `mixed_mode_s_params`).
 - **`models_generic_bsim4.scs`** (~1.6 KB) — Synthetic, foundry-free textbook Spectre BSIM4 model pair (`nch` / `pch`, `VDD = 1.0 V`) with thermal noise and overlap/junction capacitances enabled. Ideal for ultra-fast smoke verification when no PDK is attached.
@@ -14,10 +16,12 @@ Shared, process-independent helper assets and universal device/statistical chara
   - `tb_ring_process_mon.scs` + `analyze_ring_mon.py` — 5-stage CMOS ring-oscillator PVT speed & power monitor
 - **[`ngspice/`](ngspice/README.md)** — Runner, parsers and public PTM models for the license-free ngspice suites
 
-## Running Standalone Decks with Spectre X
+## Spectre X settings
 
-Prefer **Spectre X** (`+preset=cx` for golden signoff accuracy; `+preset=ax` for fast analog iteration; `+preset=mx` for large digital-heavy runs; `+postlpreset=cx|ax|mx` for post-layout RC optimization; `-preset_override` when netlist `reltol`/`errpreset` must be honored) over legacy `+aps`:
+`run_deck.py` uses `+preset=cx -preset_override`. A preset alone ignores the deck's `maxstep`, `errpreset`, `reltol`,
+`vabstol` and `iabstol`: on a small RC test with `maxstep=5n`, `+preset=cx` stepped up to 100 ns and
+`-preset_override` restored 5 ns. Use `--preset ax` for quick looks and `mx` for large digital-heavy decks.
 
 ```bash
-spectre +preset=cx +mt=2 -format psfascii -raw raw_cx +log sim.log <deck.scs>
+spectre +preset=cx -preset_override +mt=2 -format psfascii -raw raw +log sim.log deck.scs
 ```

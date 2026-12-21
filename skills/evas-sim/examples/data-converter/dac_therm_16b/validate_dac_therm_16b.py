@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / 'output' / 'dac_therm_16b'
+OUT = Path(__file__).resolve().parents[3] / 'output' / 'dac_therm_16b'
 
 _CHECKPOINTS = [
     (100.0,  0,   0.0),

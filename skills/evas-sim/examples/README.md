@@ -1,40 +1,23 @@
 # EVAS Example Library
 
-This directory is the primary example library for the `evas-sim` skill.
+Run an example from its folder, then check it:
 
-Use it for:
+```bash
+cd data-converter/dac_therm_16b
+python analyze_dac_therm_16b.py    # simulates, writes ../../../output/dac_therm_16b/
+python validate_dac_therm_16b.py   # checks the waveform
+```
 
-- runnable voltage-domain verification examples
-- reference `.scs` testbenches
-- reference `.va` DUT/helper models
-- analysis and validation scripts
+The scripts need the `evas-sim`, `numpy` and `matplotlib` packages in the same Python environment.
 
-The `evas-sim` PyPI package may still bundle a small smoke-test demo set for
-`evas list` and installation checks, but the full skill-owned example library
-belongs here.
+| Folder | Examples |
+|---|---|
+| `data-converter/` | ideal 4-bit ADC and DAC, static code driver, clocked binary DAC, thermometer DAC, 8-bit weighted SAR ADC |
+| `comparator/` | ideal, delay, StrongARM-like and offset-search comparators |
+| `digital-logic/` | clock divider, gates and flip-flop, PRBS-31 source |
+| `calibration/` | data-weighted-averaging pointer, with and without overlap |
+| `stimulus/` | burst clock, noise, ramp, non-overlapping bootstrap clocks |
+| `measurement/` | dither-based gain extraction and its convergence |
 
-## Classification
-
-Examples are grouped by verification intent first, not by PyPI packaging:
-
-- `data-converter/` - ADC, DAC, mixed ADC/DAC flows
-- `comparator/` - comparator-focused verification
-- `digital-logic/` - event-driven logic/state-machine examples
-- `calibration/` - calibration and dynamic element matching flows
-- `stimulus/` - reusable source/stimulus examples
-- `measurement/` - measurement/extraction flows
-
-The stimulus set includes a bootstrap/non-overlap control example with waveform
-validation so dead-time regressions are caught at the CSV-check stage, not only
-at parse/compile time.
-
-## Layout
-
-Each example directory may contain:
-
-- one or more DUT/helper `.va` files
-- one or more `tb_*.scs` netlists
-- `analyze_*.py` scripts
-- `validate_*.py` scripts
-
-See `manifest.json` for the canonical index.
+`manifest.json` is the index with the default testbench of each group. `stimulus/bootstrap_nol` has no analysis
+script: run `evas simulate tb_bootstrap_nol.scs -o ../../../output/bootstrap_nol`, then its validator.

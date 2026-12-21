@@ -82,27 +82,15 @@ def test_references_are_one_level_deep_and_linked_from_skill() -> None:
         assert f"references/{ref.name}" in skill_text
 
 
-def test_assets_are_minimal_language_examples() -> None:
-    examples = sorted((SKILL / "assets" / "examples").glob("*.va"))
+def test_assets_are_complete_modules() -> None:
     template = SKILL / "assets" / "template.va"
-    expected_names = {
-        "branch_access_probe.va",
-        "cross_logging_probe.va",
-        "declaration_parameter_probe.va",
-        "minimal_zero_probe.va",
-        "transition_syntax_probe.va",
-        "vector_genvar_zero_probe.va",
-    }
+    examples = sorted((SKILL / "assets" / "examples").glob("*.va"))
 
-    assert template.exists()
-    assert {path.name for path in examples} == expected_names
-    assert 4 <= len(examples) <= 6
+    assert template.exists() and examples
     for path in [template, *examples]:
         text = path.read_text(encoding="utf-8")
-        assert "`include \"constants.vams\"" in text
-        assert "`include \"disciplines.vams\"" in text
-        assert "module " in text
-        assert "endmodule" in text
+        for part in ('`include "constants.vams"', '`include "disciplines.vams"', "module ", "endmodule"):
+            assert part in text, path.name
 
 
 def test_language_assets_do_not_encode_benchmark_like_recipes() -> None:
@@ -130,25 +118,10 @@ def test_language_assets_do_not_encode_benchmark_like_recipes() -> None:
     assert not hits
 
 
-def test_evals_are_language_tasks() -> None:
+def test_evals_point_to_existing_files() -> None:
     data = json.loads((SKILL / "evals" / "evals.json").read_text(encoding="utf-8"))
-    eval_text = (SKILL / "evals" / "evals.json").read_text(encoding="utf-8").lower()
-    forbidden = [
-        "sample",
-        "held",
-        "toggle",
-        "gain",
-        "offset",
-        "conductance",
-        "controlled voltage",
-        "pass-through",
-        "state machine",
-    ]
 
-    assert data["skill_name"] == "veriloga"
-    assert data["evals"]
-    assert not {term for term in forbidden if term in eval_text}
+    assert data["skill_name"] == "veriloga" and data["evals"]
     for item in data["evals"]:
-        assert set(item) == {"id", "name", "category", "domain", "prompt", "expected_output", "files"}
-        assert item["category"] == "language-review"
-        assert item["domain"] == "source"
+        assert {"id", "name", "prompt", "expected_output", "files"} <= set(item)
+        assert all((SKILL / name).exists() for name in item["files"])

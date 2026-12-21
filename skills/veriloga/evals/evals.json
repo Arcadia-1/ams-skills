@@ -3,48 +3,48 @@
   "evals": [
     {
       "id": 1,
-      "name": "eval-minimal-constant-contribution-review",
-      "category": "language-review",
-      "domain": "source",
-      "prompt": "Review or write the smallest complete Verilog-A module that declares one electrical output and contributes a constant zero voltage. Focus only on includes, module syntax, analog block syntax, and contribution syntax.",
-      "expected_output": "A complete syntax probe or review notes covering standard includes, explicit electrical output declaration, an analog block, and one constant V(out) <+ 0.0 contribution.",
-      "files": []
+      "name": "conditional-transition",
+      "prompt": "This Verilog-A output stage does not compile: if (V(en) > 0.5) V(y) <+ transition(1.0, 0, 1n); else V(y) <+ 0; Fix it.",
+      "expected_output": "Moves the choice into a variable and keeps a single transition() contribution outside the conditional.",
+      "files": [
+        "references/pitfalls.md"
+      ]
     },
     {
       "id": 2,
-      "name": "eval-declaration-parameter-message-review",
-      "category": "language-review",
-      "domain": "source",
-      "prompt": "Review or write a Verilog-A syntax probe that declares real and integer parameters and prints them with $strobe at initial_step. Keep the artifact limited to declarations and message syntax.",
-      "expected_output": "A complete syntax probe or review notes covering typed parameter declarations, @(initial_step), and $strobe formatting.",
-      "files": []
+      "name": "runtime-bus-index",
+      "prompt": "Write a Verilog-A 4-bit input decoder that sums the bits of electrical [3:0] d into an integer and works in a strict compiler.",
+      "expected_output": "Reads the bus with a genvar loop or four written-out accesses, never V(d[i]) with an integer variable.",
+      "files": [
+        "references/pitfalls.md"
+      ]
     },
     {
       "id": 3,
-      "name": "eval-cross-event-logging-review",
-      "category": "language-review",
-      "domain": "source",
-      "prompt": "Review or write a Verilog-A syntax probe with rising and falling cross events that only logs $abstime.",
-      "expected_output": "A complete syntax probe or review notes covering @(cross(...,+1)), @(cross(...,-1)), $abstime, and $strobe, with no persistent event-derived output behavior.",
-      "files": []
+      "name": "switch-branch",
+      "prompt": "My module has V(out) <+ 1.0; and I(out) <+ 1m; and the output is -1 V into 1 kohm. Why?",
+      "expected_output": "Explains that the later flow contribution turns the branch into a current source and the potential contribution is discarded, and gives a single-kind form.",
+      "files": [
+        "references/pitfalls.md"
+      ]
     },
     {
       "id": 4,
-      "name": "eval-branch-access-zero-review",
-      "category": "language-review",
-      "domain": "source",
-      "prompt": "Review or write a Verilog-A syntax probe that declares two independent named branches and demonstrates V(branch) and I(branch) access with constant zero contributions only.",
-      "expected_output": "A complete syntax probe or review notes covering two branch declarations, V(branch) <+ 0.0, and I(branch) <+ 0.0.",
-      "files": []
+      "name": "vco-phase",
+      "prompt": "Write a behavioral VCO in Verilog-A whose frequency follows a moving control voltage.",
+      "expected_output": "Integrates frequency with idtmod, limits the step with $bound_step, and does not multiply $abstime by the instantaneous frequency.",
+      "files": [
+        "references/pitfalls.md"
+      ]
     },
     {
       "id": 5,
-      "name": "eval-vector-genvar-zero-review",
-      "category": "language-review",
-      "domain": "source",
-      "prompt": "Review or write a Verilog-A syntax probe with a vector electrical output and a genvar loop that contributes constant zero to each bit.",
-      "expected_output": "A complete syntax probe or review notes covering vector electrical declaration, genvar, for-loop contribution syntax, and constant zero contributions only.",
-      "files": []
+      "name": "initial-level",
+      "prompt": "My latch model never sets its state when the input is already high at time zero. It uses @(cross(V(a)-0.5,+1)).",
+      "expected_output": "Uses above() or tests the level in initial_step, and assigns the state absolutely.",
+      "files": [
+        "references/pitfalls.md"
+      ]
     }
   ]
 }

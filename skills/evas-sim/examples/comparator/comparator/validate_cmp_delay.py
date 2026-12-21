@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / 'output' / 'comparator' / 'cmp_delay'
+OUT = Path(__file__).resolve().parents[3] / 'output' / 'comparator' / 'cmp_delay'
 
 _VTH = 0.45
 _PHASES_NS = [(0, 4, 10e-3), (4, 8, 1e-3), (8, 12, 0.1e-3), (12, 16, 0.01e-3)]

@@ -54,12 +54,8 @@ analog begin
     end
 
     // Digital outputs
-    for (k = 0; k < 4; k = k + 1) begin
-        if ((code >> k) & 1)
-            V(DOUT[k]) <+ transition(vdd, 0);
-        else
-            V(DOUT[k]) <+ transition(0.0, 0);
-    end
+    for (k = 0; k < 4; k = k + 1)
+        V(DOUT[k]) <+ transition(((code >> k) & 1) ? vdd : 0.0, 0);
 
     // Differential residue, centred at vdd/2
     V(VRES_P) <+ transition(vth + vres_diff * 0.5, 0);

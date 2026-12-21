@@ -1,6 +1,6 @@
 # Universal Foundry-Free Analog Verification Utilities (`common/tb/`)
 
-Process-independent Spectre X (`+preset=cx`) device-level and statistical characterization templates usable across all 7 skills in `ams-skills` (plug in your PDK `models_corner.scs`, or smoke-test out of the box with `../models_generic_bsim4.scs`).
+Process-independent Spectre X (`+preset=cx`) device-level and statistical characterization templates (plug in your PDK `models_corner.scs`, or smoke-test out of the box with `../models_generic_bsim4.scs`).
 
 | Deck | Analyzer | Purpose & Key Metrics |
 |---|---|---|

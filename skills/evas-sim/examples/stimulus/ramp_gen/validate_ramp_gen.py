@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / 'output' / 'ramp_gen'
+OUT = Path(__file__).resolve().parents[3] / 'output' / 'ramp_gen'
 
 _MIN_CODE = 0
 _MAX_CODE = 127

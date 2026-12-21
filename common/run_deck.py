@@ -62,7 +62,8 @@ def main() -> int:
         return 0
 
     raw = suite / "raw"
-    cmd = [args.spectre, f"+preset={args.preset}", "-format", "psfascii", "-raw", str(raw), "+log", "spectre.log", *args.extra, deck.name]
+    # Without -preset_override, Spectre X ignores the deck's maxstep, errpreset and tolerances
+    cmd = [args.spectre, f"+preset={args.preset}", "-preset_override", "-format", "psfascii", "-raw", str(raw), "+log", "spectre.log", *args.extra, deck.name]
     rc = subprocess.run(cmd, cwd=suite, stdout=subprocess.DEVNULL).returncode
     log = suite / "spectre.log"
     if log.exists():

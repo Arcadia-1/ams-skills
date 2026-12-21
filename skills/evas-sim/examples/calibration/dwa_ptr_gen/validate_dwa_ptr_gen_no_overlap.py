@@ -3,7 +3,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / 'output' / 'dwa_ptr_gen' / 'dwa_ptr_gen_no_overlap'
+OUT = Path(__file__).resolve().parents[3] / 'output' / 'dwa_ptr_gen' / 'dwa_ptr_gen_no_overlap'
 
 
 def validate_csv(out_dir: Path = OUT) -> int:

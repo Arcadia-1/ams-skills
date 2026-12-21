@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / 'output' / 'dwa_ptr_gen' / 'dwa_ptr_gen'
+OUT = Path(__file__).resolve().parents[3] / 'output' / 'dwa_ptr_gen' / 'dwa_ptr_gen'
 
 
 def _parse_strobe_events(out_dir: Path):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-BASE = Path(__file__).parent.parent.parent / 'output' / 'digital_basics'
+BASE = Path(__file__).resolve().parents[3] / 'output' / 'digital_basics'
 VTH  = 0.4   # VDD/2
 VHIGH = 0.8
 

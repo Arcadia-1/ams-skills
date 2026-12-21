@@ -30,7 +30,7 @@ import matplotlib.pyplot as plt
 from evas.netlist.runner import evas_simulate
 
 HERE = Path(__file__).parent
-OUT  = HERE.parent.parent / 'output' / 'sar_adc_dac_weighted_8b'
+OUT = HERE.resolve().parents[2] / 'output' / 'sar_adc_dac_weighted_8b'
 
 NBITS    = 8
 NLEVELS  = 2 ** NBITS   # 256

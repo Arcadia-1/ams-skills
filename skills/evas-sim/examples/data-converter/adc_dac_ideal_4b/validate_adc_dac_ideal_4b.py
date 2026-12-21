@@ -22,7 +22,7 @@ import numpy as np
 from evas.netlist.runner import evas_simulate
 
 HERE = Path(__file__).parent
-OUT  = HERE.parent.parent / 'output' / 'adc_dac_ideal_4b'
+OUT = HERE.resolve().parents[2] / 'output' / 'adc_dac_ideal_4b'
 
 # Ramp testbench: rst_n deasserts at 10 ns; 2-cycle guard → 12 ns
 RST_END_RAMP_NS = 12.0

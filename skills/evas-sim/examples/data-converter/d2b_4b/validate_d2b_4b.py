@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-OUT = Path(__file__).parent.parent.parent / 'output' / 'd2b_4b'
+OUT = Path(__file__).resolve().parents[3] / 'output' / 'd2b_4b'
 
 _TRIM_CODE = 9
 _VDD       = 0.9
