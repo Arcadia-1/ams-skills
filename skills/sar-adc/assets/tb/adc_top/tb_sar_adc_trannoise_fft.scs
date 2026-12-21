@@ -1,18 +1,23 @@
 // =============================================================================
-// Process-Independent Full SAR ADC Testbench — Transient Noise FFT & Histogram
+// Process-Independent Full SAR ADC Testbench — Transient Noise, Large and Small Sine
 // =============================================================================
-// Performs dual thermal-noise verification in one Spectre run:
+// Measures noise twice in one Spectre run:
 //   1. `tran_fft`  : coherent single-tone FFT with transient noise enabled
 //                    (and/or behavioral kT/C + comparator noise), verifying
 //                    measured SNR/ENOB against analytical budget
 //                    SNR_theory = 10*log10(P_sig / (P_q + P_kTC + P_cmp))
-//   2. `tran_hist` : grounded-input (`a_in_ratio = 0`) multi-sample code
-//                    histogram (`n_hist >= 256`, default 512) extracting total
-//                    RMS noise (`sigma_total_lsb`, `sigma_in_uvrms`) & offset
+//   2. `tran_small`: the same tone at about 5 LSB peak. The residual of a sine
+//                    fit gives RMS noise and offset without distortion or jitter.
+//                    A grounded input does not work here: below about 0.5 LSB rms
+//                    its histogram depends on where the input sits inside a code.
+//
+// `fmax_noise` must exceed the noise bandwidth of the sampling network and the
+// comparator. Too low a value hides noise and makes a bad ADC look good. Raise it
+// until sigma stops growing.
 //
 // Recommended Spectre X invocation:
 //   spectre +preset=ax +mt=2 -format psfascii ...
-//   (Always keep noiseruns=1 and strobeoutput=strobeonly!)
+//   (Keep noiseruns=1 and strobeoutput=strobeonly)
 //
 // DUT interface contract (10-bit fully differential SAR ADC):
 //   subckt dut_sar_adc VIP VIN CLKS \
@@ -32,15 +37,16 @@ parameters \
     vref=0.9 \
     vcm=0.45 \
     a_in_ratio=0.90 \
+    a_small=0.0097 \
     fs=50M \
-    n_fft=256 \
-    m_bin=43 \
-    n_hist=512 \
+    n_fft=1024 \
+    m_bin=167 \
+    n_small=1024 \
     n_settle=4 \
     duty_track=0.20 \
     tr=15p \
     tf=15p \
-    fmax_noise=500M \
+    fmax_noise=10G \
     fmin_noise=50k \
     noise_seed=11 \
     temp_c=27
@@ -49,14 +55,14 @@ parameters \
     ts=1/fs \
     fin=fs*m_bin/n_fft \
     t_stop_fft=(n_settle+n_fft+1)*ts \
-    t_stop_hist=(n_settle+n_hist+1)*ts
+    t_stop_small=(n_settle+n_small+1)*ts
 
 VSUP  (VDD 0)  vsource dc=vdd type=dc
 VGND  (VSS 0)  vsource dc=0   type=dc
 VCLKS (CLKS 0) vsource type=pulse val0=0 val1=vdd \
     period=ts delay=0 rise=tr fall=tf width=duty_track*ts
 
-// Expression directly on instance so `alter param=a_in_ratio value=0` zeroes stimulus
+// Expression directly on the instance so `alter param=a_in_ratio` takes effect
 VVIP (VIP 0) vsource type=sine sinedc=vcm ampl=0.5*a_in_ratio*vref  freq=fin
 VVIN (VIN 0) vsource type=sine sinedc=vcm ampl=-0.5*a_in_ratio*vref freq=fin
 
@@ -71,16 +77,16 @@ simulatorOptions options psfversion="1.4.0" \
     reltol=1e-4 vabstol=1e-7 iabstol=1e-13 \
     temp=temp_c tnom=27 gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5
 
-// 1) Coherent sine FFT with transient noise enabled (noiseruns=1!)
+// 1) Full-scale coherent sine with transient noise
 tran_fft tran stop=t_stop_fft errpreset=moderate \
     noisefmax=fmax_noise noisefmin=fmin_noise noiseseed=noise_seed \
     noisescale=1 noiseruns=1 \
     strobeperiod=ts strobedelay=0.1*ts strobeoutput=strobeonly
 
-// 2) Grounded-input (V_id = 0) multi-sample code histogram
-alt_gnd alter param=a_in_ratio value=0
+// 2) Small coherent sine with transient noise
+alt_small alter param=a_in_ratio value=a_small
 
-tran_hist tran stop=t_stop_hist errpreset=moderate \
+tran_small tran stop=t_stop_small errpreset=moderate \
     noisefmax=fmax_noise noisefmin=fmin_noise noiseseed=noise_seed+100 \
     noisescale=1 noiseruns=1 \
     strobeperiod=ts strobedelay=0.1*ts strobeoutput=strobeonly

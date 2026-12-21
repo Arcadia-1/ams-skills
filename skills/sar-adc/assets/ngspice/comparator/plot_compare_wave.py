@@ -2,7 +2,7 @@
 """
 plot_compare_wave.py
 ====================
-Two PNG files comparing StrongArm vs Miyahara waveforms.
+Two PNG files comparing StrongArm vs Parallel-input latch waveforms.
 
 PNG 1 — compare_waveform_se.png   (single-ended)
   Row 1: CLK + INP/INN
@@ -11,12 +11,12 @@ PNG 1 — compare_waveform_se.png   (single-ended)
 
 PNG 2 — compare_waveform_diff.png  (differential)
   Row 1: CLK + INP/INN
-  Row 2: (VLP − VLN) for SA vs Miyahara
-  Row 3: (OUTP − OUTN) for SA vs Miyahara
+  Row 2: (VLP − VLN) for SA vs Parallel-input latch
+  Row 3: (OUTP − OUTN) for SA vs Parallel-input latch
 
 Polarity note:
   StrongArm : OUTP = NOT(VLP) → VLP→0 when INP > INN
-  Miyahara  : OUTP = NOT(VLN) → VLN→0 when INP > INN
+  Parallel-input latch  : OUTP = NOT(VLN) → VLN→0 when INP > INN
 """
 
 import sys
@@ -86,7 +86,7 @@ def plot_compare_se(sa, miy, vin_mv=1.0):
 
     fig, axes = plt.subplots(3, 1, figsize=(13, 9), sharex=True)
     fig.suptitle(
-        f"StrongArm vs Miyahara — Single-Ended Waveforms\n"
+        f"StrongArm vs Parallel-input latch — Single-Ended Waveforms\n"
         f"45nm PTM HP, VDD={VDD}V, CLK=1GHz, Vin_diff={vin_str}, 3 cycles",
         fontsize=12, fontweight="bold",
     )
@@ -96,27 +96,27 @@ def plot_compare_se(sa, miy, vin_mv=1.0):
     ax = axes[1]
     ax.plot(t_sa,  sa["vlp"],  color=C_SA_VLP,  lw=2.0, label="VLP [SA]")
     ax.plot(t_sa,  sa["vln"],  color=C_SA_VLN,  lw=2.0, label="VLN [SA]")
-    ax.plot(t_miy, miy["vlp"], color=C_MIY_VLP, lw=1.6, ls="--", label="VLP [Miyahara]")
-    ax.plot(t_miy, miy["vln"], color=C_MIY_VLN, lw=1.6, ls="--", label="VLN [Miyahara]")
+    ax.plot(t_miy, miy["vlp"], color=C_MIY_VLP, lw=1.6, ls="--", label="VLP [Parallel-input latch]")
+    ax.plot(t_miy, miy["vln"], color=C_MIY_VLN, lw=1.6, ls="--", label="VLN [Parallel-input latch]")
     ax.axhline(VDD / 2, color="gray", lw=0.7, ls=":", label="VDD/2")
     ax.set_ylabel("Voltage (V)", fontsize=9)
     ax.set_ylim(-0.05, VDD * 1.1)
     ax.legend(fontsize=8, ncol=5)
     ax.grid(True, alpha=0.25)
-    ax.set_title("Latch Nodes VLP & VLN  (SA=blue, Miyahara=orange)", fontsize=9)
+    ax.set_title("Latch Nodes VLP & VLN  (SA=blue, Parallel-input latch=orange)", fontsize=9)
 
     ax = axes[2]
     ax.plot(t_sa,  sa["outp"],  color=C_SA_OUT,   lw=2.0, label="OUTP [SA]")
     ax.plot(t_sa,  sa["outn"],  color=C_SA_OUTN,  lw=2.0, ls=":", label="OUTN [SA]")
-    ax.plot(t_miy, miy["outp"], color=C_MIY_OUT,  lw=1.6, ls="--", label="OUTP [Miyahara]")
-    ax.plot(t_miy, miy["outn"], color=C_MIY_OUTN, lw=1.6, ls="-.", label="OUTN [Miyahara]")
+    ax.plot(t_miy, miy["outp"], color=C_MIY_OUT,  lw=1.6, ls="--", label="OUTP [Parallel-input latch]")
+    ax.plot(t_miy, miy["outn"], color=C_MIY_OUTN, lw=1.6, ls="-.", label="OUTN [Parallel-input latch]")
     ax.axhline(VDD / 2, color="gray", lw=0.7, ls=":")
     ax.set_ylabel("Voltage (V)", fontsize=9)
     ax.set_xlabel("Time (ns)", fontsize=9)
     ax.set_ylim(-0.05, VDD * 1.1)
     ax.legend(fontsize=8, ncol=4)
     ax.grid(True, alpha=0.25)
-    ax.set_title("Output OUTP & OUTN  (SA=blue, Miyahara=orange)", fontsize=9)
+    ax.set_title("Output OUTP & OUTN  (SA=blue, Parallel-input latch=orange)", fontsize=9)
 
     plt.tight_layout()
     PLOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -139,7 +139,7 @@ def plot_compare_diff(sa, miy, vin_mv=1.0):
 
     fig, axes = plt.subplots(3, 1, figsize=(13, 9), sharex=True)
     fig.suptitle(
-        f"StrongArm vs Miyahara — Differential Waveforms\n"
+        f"StrongArm vs Parallel-input latch — Differential Waveforms\n"
         f"45nm PTM HP, VDD={VDD}V, CLK=1GHz, Vin_diff={vin_str}, 3 cycles",
         fontsize=12, fontweight="bold",
     )
@@ -150,7 +150,7 @@ def plot_compare_diff(sa, miy, vin_mv=1.0):
     ax.plot(t_sa,  np.array(sa["vlp"])  - np.array(sa["vln"]),
             color=C_SA_DIFF,  lw=2.0, label="VLP−VLN [SA]")
     ax.plot(t_miy, np.array(miy["vlp"]) - np.array(miy["vln"]),
-            color=C_MIY_DIFF, lw=1.6, ls="--", label="VLP−VLN [Miyahara]")
+            color=C_MIY_DIFF, lw=1.6, ls="--", label="VLP−VLN [Parallel-input latch]")
     ax.axhline(0, color="gray", lw=0.7, ls=":")
     ax.set_ylabel("VLP − VLN (V)", fontsize=9)
     ax.set_ylim(-VDD * 1.1, VDD * 1.1)
@@ -162,7 +162,7 @@ def plot_compare_diff(sa, miy, vin_mv=1.0):
     ax.plot(t_sa,  np.array(sa["outp"])  - np.array(sa["outn"]),
             color=C_SA_DIFF,  lw=2.0, label="OUTP−OUTN [SA]")
     ax.plot(t_miy, np.array(miy["outp"]) - np.array(miy["outn"]),
-            color=C_MIY_DIFF, lw=1.6, ls="--", label="OUTP−OUTN [Miyahara]")
+            color=C_MIY_DIFF, lw=1.6, ls="--", label="OUTP−OUTN [Parallel-input latch]")
     ax.axhline(0, color="gray", lw=0.7, ls=":")
     ax.set_ylabel("OUTP − OUTN (V)", fontsize=9)
     ax.set_xlabel("Time (ns)", fontsize=9)

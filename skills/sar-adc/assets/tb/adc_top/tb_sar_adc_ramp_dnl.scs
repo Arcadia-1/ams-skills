@@ -5,7 +5,7 @@
 // ([-overdrive*vref, +overdrive*vref]) to check in a single fast transient run:
 //   - True usable full-scale input range (detects early clipping from C_par)
 //   - Missing codes across [1 .. 2^N - 2]
-//   - Histogram-based static DNL / INL (set hits_per_code >= 4 for fine accuracy)
+//   - Histogram-based static DNL / INL (resolution is 1/hits_per_code LSB)
 //
 // DUT interface contract:
 //   subckt dut_sar_adc VIP VIN CLKS \
@@ -26,7 +26,7 @@ parameters \
     vcm=0.45 \
     overdrive=1.04 \
     fs=50M \
-    hits_per_code=4 \
+    hits_per_code=8 \
     n_codes=1024 \
     n_settle=2 \
     duty_track=0.20 \

@@ -1,0 +1,63 @@
+// Example circuits: a behavioral 10-bit SAR ADC, and a version whose capacitor array draws charge from VREF.
+// Replace them with your own netlist.
+simulator lang=spectre
+ahdl_include "../../va/behavioral_10b/va_cdac_10b_diff.va"
+ahdl_include "../../va/behavioral_10b/va_cmp_dynamic.va"
+ahdl_include "../../va/behavioral_10b/va_sar_logic_10b_async.va"
+
+// The input RC gives real kT/C noise (2kT/C, 288 uV rms) in transient-noise runs and no noise elsewhere.
+// Supply and common-mode sensitivities only act when VDD ripples or Vcm moves.
+subckt dut_sar_adc VIP VIN CLKS \
+    DOUT9 DOUT8 DOUT7 DOUT6 DOUT5 DOUT4 DOUT3 DOUT2 DOUT1 DOUT0 \
+    VDD VSS
+    RSP (VIP SP) resistor r=2k
+    RSN (VIN SN) resistor r=2k
+    CSP (SP VSS) capacitor c=100f
+    CSN (SN VSS) capacitor c=100f
+    XDAC (SP SN CLKS \
+        DCTRLP9 DCTRLP8 DCTRLP7 DCTRLP6 DCTRLP5 DCTRLP4 DCTRLP3 DCTRLP2 DCTRLP1 \
+        DCTRLN9 DCTRLN8 DCTRLN7 DCTRLN6 DCTRLN5 DCTRLN4 DCTRLN3 DCTRLN2 DCTRLN1 \
+        VCP VCN) va_cdac_10b_diff psrr_v_per_v=0.05 cmrr_v_per_v=0.01
+    XCMP (CMPCK VCN VCP DCMPN DCMPP) va_cmp_dynamic
+    XLOG (CLKS DCMPP DCMPN CMPCK EOC \
+        DOUT9 DOUT8 DOUT7 DOUT6 DOUT5 DOUT4 DOUT3 DOUT2 DOUT1 DOUT0 \
+        DCTRLP9 DCTRLP8 DCTRLP7 DCTRLP6 DCTRLP5 DCTRLP4 DCTRLP3 DCTRLP2 DCTRLP1 \
+        DCTRLN9 DCTRLN8 DCTRLN7 DCTRLN6 DCTRLN5 DCTRLN4 DCTRLN3 DCTRLN2 DCTRLN1) va_sar_logic_10b_async
+ends dut_sar_adc
+
+// One bit of a set-and-down array: both bottom plates start at VREF; DCTRLN=1 pulls the P side to VSS.
+subckt cdac_bit_ex VCP VCN DP DN VREF VDD VSS
+    parameters c=1f
+    model sw_dac relay rclosed=100 ropen=1e10 vt1=0.3 vt2=0.6
+    CP  (VCP BP) capacitor c=c
+    CN  (VCN BN) capacitor c=c
+    SPH (BP VREF VDD DN) sw_dac
+    SPL (BP VSS  DN VSS) sw_dac
+    SNH (BN VREF VDD DP) sw_dac
+    SNL (BN VSS  DP VSS) sw_dac
+ends cdac_bit_ex
+
+subckt dut_sar_adc_vref VIP VIN CLKS \
+    DOUT9 DOUT8 DOUT7 DOUT6 DOUT5 DOUT4 DOUT3 DOUT2 DOUT1 DOUT0 \
+    VREF VDD VSS
+    parameters cu=1f
+    model sw_smp relay rclosed=100 ropen=1e12 vt1=0.3 vt2=0.6
+    SSP (VIP VCP CLKS VSS) sw_smp
+    SSN (VIN VCN CLKS VSS) sw_smp
+    X9 (VCP VCN DCTRLP9 DCTRLN9 VREF VDD VSS) cdac_bit_ex c=256*cu
+    X8 (VCP VCN DCTRLP8 DCTRLN8 VREF VDD VSS) cdac_bit_ex c=128*cu
+    X7 (VCP VCN DCTRLP7 DCTRLN7 VREF VDD VSS) cdac_bit_ex c=64*cu
+    X6 (VCP VCN DCTRLP6 DCTRLN6 VREF VDD VSS) cdac_bit_ex c=32*cu
+    X5 (VCP VCN DCTRLP5 DCTRLN5 VREF VDD VSS) cdac_bit_ex c=16*cu
+    X4 (VCP VCN DCTRLP4 DCTRLN4 VREF VDD VSS) cdac_bit_ex c=8*cu
+    X3 (VCP VCN DCTRLP3 DCTRLN3 VREF VDD VSS) cdac_bit_ex c=4*cu
+    X2 (VCP VCN DCTRLP2 DCTRLN2 VREF VDD VSS) cdac_bit_ex c=2*cu
+    X1 (VCP VCN DCTRLP1 DCTRLN1 VREF VDD VSS) cdac_bit_ex c=1*cu
+    CDP (VCP VREF) capacitor c=cu
+    CDN (VCN VREF) capacitor c=cu
+    XCMP (CMPCK VCN VCP DCMPN DCMPP) va_cmp_dynamic
+    XLOG (CLKS DCMPP DCMPN CMPCK EOC \
+        DOUT9 DOUT8 DOUT7 DOUT6 DOUT5 DOUT4 DOUT3 DOUT2 DOUT1 DOUT0 \
+        DCTRLP9 DCTRLP8 DCTRLP7 DCTRLP6 DCTRLP5 DCTRLP4 DCTRLP3 DCTRLP2 DCTRLP1 \
+        DCTRLN9 DCTRLN8 DCTRLN7 DCTRLN6 DCTRLN5 DCTRLN4 DCTRLN3 DCTRLN2 DCTRLN1) va_sar_logic_10b_async
+ends dut_sar_adc_vref

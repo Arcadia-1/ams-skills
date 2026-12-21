@@ -2,9 +2,9 @@
 """
 run_compare_wave.py
 ===================
-StrongArm vs Miyahara waveform overlay — two Vin cases.
+StrongArm vs Parallel-input latch waveform overlay — two Vin cases.
 
-Runs 4 simulations in parallel (SA + Miyahara) × (1mV + 1µV),
+Runs 4 simulations in parallel (SA + Parallel-input latch) × (1mV + 1µV),
 then produces 4 PNG files:
   WORK/plots/compare_waveform_se_1mV.png
   WORK/plots/compare_waveform_diff_1mV.png
@@ -36,9 +36,9 @@ if __name__ == "__main__":
     argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     ).parse_args()
-    print(f"\n=== Waveform Comparison: StrongArm vs Miyahara ===")
+    print(f"\n=== Waveform Comparison: StrongArm vs Parallel-input latch ===")
     print(f"  Cases: {[f'{v*1000:.0f}µV' if v < 1 else f'{v:.0f}mV' for v in VIN_CASES]}")
-    print(f"  4 sims in parallel (SA + Miyahara) × (1mV + 1µV)\n")
+    print(f"  4 sims in parallel (SA + Parallel-input latch) × (1mV + 1µV)\n")
 
     t0 = time.perf_counter()
 

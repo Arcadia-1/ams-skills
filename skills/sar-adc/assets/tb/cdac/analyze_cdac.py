@@ -2,7 +2,7 @@
 """Analyze Spectre PSF ASCII outputs from the CDAC testbenches.
 
 Usage:
-  python analyze_cdac.py static <psf_dir> [--n-codes 512]
+  python analyze_cdac.py static <psf_dir> [--n-codes 512] [--n-bits 10]
   python analyze_cdac.py settling <psf_dir> [--n-bits 10] [--vfs-diff 1.8] [--t-msb 8e-9]
   python analyze_cdac.py mismatch_cal <psf_dir> [--fs 50e6] [--n-fft 256] [--m-bin 19]
 """
@@ -39,7 +39,13 @@ W_RED_NOM_10 = np.array([232.0, 128.0, 72.0, 40.0, 22.0, 12.0, 6.0, 4.0, 2.0, 1.
 W_RED_BIT0 = 0.5
 
 
-def analyze_static(psf_dir: Path, *, n_codes: int) -> dict[str, float]:
+def analyze_static(psf_dir: Path, *, n_codes: int, n_bits: int) -> dict[str, float]:
+    """DNL and INL in ADC LSB from the settled CDAC levels.
+
+    The array resolves n_codes = 2^(n_bits-1) levels, one level step being 2 ADC LSB.
+    INL is therefore scaled by 2. DNL needs no scaling: the extra width of a level step
+    is shared by two ADC codes, so the relative step error equals the DNL of each code.
+    """
     f = find_single(psf_dir, ["*.tran", "tran.tran*"])
     d = parse_psf_ascii(f)
     _, vcp, vcn = extract_uniform_strobe(d["time"], d["VCP"], d["VCN"])
@@ -50,6 +56,12 @@ def analyze_static(psf_dir: Path, *, n_codes: int) -> dict[str, float]:
     vdiff = vdiff[:n_codes]
     vcm = vcm[:n_codes]
     res = dnl_inl_from_transfer(vdiff)
+    lsb_per_step = 2**n_bits / n_codes
+    for key in ("inl_max_lsb", "inl_min_lsb", "inl_abs_max_lsb"):
+        res[key] *= lsb_per_step
+    res["lsb_v"] /= lsb_per_step
+    step = np.diff(vdiff)
+    res["non_monotonic_steps"] = float(np.sum(step * np.sign(vdiff[-1] - vdiff[0]) <= 0.0))
     res["vcm_min_v"] = float(np.min(vcm))
     res["vcm_max_v"] = float(np.max(vcm))
     res["vcm_shift_mv"] = float((np.max(vcm) - np.min(vcm)) * 1e3)
@@ -77,13 +89,19 @@ def analyze_settling(
     post_t = t[post_idx]
     post_err = np.abs(vdiff[post_idx] - v_final)
 
+    # The final value is only a valid target if the output has stopped moving and the MSB
+    # step has the expected size (one quarter of the differential full scale).
+    v_late = float(np.interp(t_msb + 0.7 * (t[-1] - t_msb), t, vdiff))
+    final_drift_lsb = abs(v_final - v_late) / lsb
+    step_ratio = abs(v_final - v_pre) / (0.25 * vfs_diff)
+    valid = final_drift_lsb < 0.05 and 0.7 < step_ratio < 1.3
+
     outside = np.where(post_err > err_band)[0]
-    if len(outside) == 0:
-        t_settle = 0.0
-    elif outside[-1] + 1 < len(post_t):
-        t_settle = float(post_t[outside[-1] + 1] - t_msb)
-    else:
-        t_settle = float("nan")
+    t_settle = float("nan")
+    if valid and len(outside) and outside[-1] + 1 < len(post_t):
+        k = int(outside[-1])
+        frac = (post_err[k] - err_band) / max(post_err[k] - post_err[k + 1], 1e-30)
+        t_settle = float(post_t[k] + frac * (post_t[k + 1] - post_t[k]) - t_msb)
 
     return {
         "v_pre_v": v_pre,
@@ -92,6 +110,9 @@ def analyze_settling(
         "delta_vcm_mv": (vcm_final - vcm_pre) * 1e3,
         "lsb_mv": lsb * 1e3,
         "err_band_0p5lsb_mv": err_band * 1e3,
+        "msb_step_over_ideal": step_ratio,
+        "final_drift_lsb": final_drift_lsb,
+        "valid": valid,
         "t_settle_0p5lsb_ps": t_settle * 1e12,
     }
 
@@ -112,7 +133,11 @@ def _unpack_red_bits(raw_codes: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _sine_binned_inl(y: np.ndarray, *, m_bin: int, n_bins: int = 32) -> float:
-    """Compute peak INL [LSB] by fitting the coherent sine and binning code residuals."""
+    """Peak of the sine-fit residual averaged in n_bins amplitude bins [LSB].
+
+    This shows the smooth INL shape. Averaging about 16 samples per bin hides single-code
+    errors, so it is not a peak INL and does not replace the static sweep.
+    """
     n = len(y)
     idx = np.arange(n, dtype=float)
     w = 2.0 * math.pi * m_bin / n
@@ -231,14 +256,14 @@ def analyze_mismatch_cal(
             "sndr_db": m_uncal["sndr_db"],
             "sfdr_db": m_uncal["sfdr_db"],
             "thd_db": m_uncal["thd_db"],
-            "inl_max_lsb": inl_uncal,
+            "inl_binned_lsb": inl_uncal,
         },
         "mismatch_calibrated": {
             "enob": m_cal["enob"],
             "sndr_db": m_cal["sndr_db"],
             "sfdr_db": m_cal["sfdr_db"],
             "thd_db": m_cal["thd_db"],
-            "inl_max_lsb": inl_cal,
+            "inl_binned_lsb": inl_cal,
             "sfdr_recovery_db": m_cal["sfdr_db"] - m_uncal["sfdr_db"],
             "enob_recovery_bits": m_cal["enob"] - m_uncal["enob"],
             "est_mismatch_msb_pct": {
@@ -259,6 +284,7 @@ def main(argv: list[str] | None = None) -> int:
     p_st = sub.add_parser("static", help="Extract DNL/INL/Vcm from tb_cdac_static_dnl_inl.scs")
     p_st.add_argument("psf_dir", type=Path)
     p_st.add_argument("--n-codes", type=int, default=512)
+    p_st.add_argument("--n-bits", type=int, default=10, help="ADC resolution that defines the LSB")
 
     p_set = sub.add_parser("settling", help="Extract MSB 0.5-LSB settling time from tb_cdac_settling.scs")
     p_set.add_argument("psf_dir", type=Path)
@@ -279,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = ap.parse_args(argv)
     if args.mode == "static":
-        res: Any = analyze_static(args.psf_dir, n_codes=args.n_codes)
+        res: Any = analyze_static(args.psf_dir, n_codes=args.n_codes, n_bits=args.n_bits)
     elif args.mode == "settling":
         res = analyze_settling(
             args.psf_dir, n_bits=args.n_bits, vfs_diff=args.vfs_diff, t_msb=args.t_msb

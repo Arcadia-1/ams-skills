@@ -6,10 +6,10 @@ Usage:
   python analyze_adc_top.py ramp <psf_dir> [--n-bits 10]
   python analyze_adc_top.py twotone <psf_dir> [--n-bits 10] [--n-fft 256] [--m-bin1 97] [--m-bin2 107] [--fs 50e6]
   python analyze_adc_top.py vref_droop <psf_dir> [--n-bits 10] [--n-fft 128] [--m-bin 19] [--fs 50e6] [--vref 0.9]
-  python analyze_adc_top.py noise_hist <psf_dir> [--n-bits 10] [--n-fft 256] [--m-bin 43] [--n-hist 512] [--vref 0.9]
+  python analyze_adc_top.py noise <psf_dir> [--n-bits 10] [--n-fft 1024] [--m-bin 167] [--n-small 1024] [--sigma-ktc-uv 0] [--sigma-cmp-uv 0] [--vref 0.9]
   python analyze_adc_top.py psrr_cmrr <psf_dir> [--n-bits 10] [--n-fft 256] [--m-bin 43] [--m-rip 17] [--vref 0.9]
   python analyze_adc_top.py input_driver <psf_dir> [--n-bits 10] [--n-fft 128] [--m-bin 19] [--fs 50e6] [--vref 0.9]
-  python analyze_adc_top.py erbw_jitter <psf_dir> [--n-bits 10] [--n-fft 256] [--fs 50e6] [--t-jitter-inj-fs 7000]
+  python analyze_adc_top.py erbw_jitter <psf_dir> [--n-fft 512] [--fs 50e6] [--t-jitter-inj-fs 7000]
   python analyze_adc_top.py ti_sar <psf_dir> [--n-bits 10] [--n-fft 256] [--m-bin 97] [--fs-eff 200e6] [--vref 0.9]
 """
 
@@ -108,6 +108,8 @@ def analyze_ramp(psf_dir: Path, *, n_bits: int) -> dict[str, float]:
     inl = inl - np.linspace(inl[0], inl[-1], len(inl))
 
     missing = int(np.sum(interior == 0))
+    # A histogram cannot see a code that steps back while the input rises
+    non_monotonic = int(np.sum(np.diff(codes[3:]) < 0))
 
     # Estimate usable full-scale differential range (first exit from code 0 to first hit of max)
     above_zero = np.where(codes > 0)[0]
@@ -120,7 +122,9 @@ def analyze_ramp(psf_dir: Path, *, n_bits: int) -> dict[str, float]:
     return {
         "n_codes": float(n_codes),
         "avg_hits_per_code": avg_hits,
+        "dnl_resolution_lsb": 1.0 / avg_hits,
         "missing_codes": float(missing),
+        "non_monotonic_steps": float(non_monotonic),
         "dnl_max_lsb": float(np.max(dnl)),
         "dnl_min_lsb": float(np.min(dnl)),
         "inl_max_lsb": float(np.max(inl)),
@@ -202,7 +206,8 @@ def _extract_vref_wf_metrics(
     droop_pk = max(float(np.max(droop)), 0.0)
     overshoot_pk = max(float(np.max(-droop)), 0.0)
 
-    # Measure settling error right before end of each conversion window (90% of Ts after CLKS fall)
+    # VREF error halfway between CLKS fall and the next rise. A conversion that ends earlier has
+    # already used the reference, so judge the effect on the codes with ENOB and HD3.
     settle_errs: list[float] = []
     for idx_f, tf in enumerate(ck_f):
         if tf < t_start:
@@ -215,8 +220,8 @@ def _extract_vref_wf_metrics(
     return {
         "vref_droop_peak_mv": droop_pk * 1e3,
         "vref_overshoot_peak_mv": overshoot_pk * 1e3,
-        "vref_settle_err_mv": settle_err_v * 1e3,
-        "vref_settle_err_lsb": settle_err_v / lsb_v,
+        "vref_err_mid_hold_mv": settle_err_v * 1e3,
+        "vref_err_mid_hold_lsb": settle_err_v / lsb_v,
     }
 
 
@@ -270,20 +275,20 @@ def analyze_vref_droop(
     }
 
 
-def analyze_noise_hist(
+def analyze_noise(
     psf_dir: Path,
     *,
     n_bits: int,
     n_fft: int,
     m_bin: int,
-    n_hist: int,
+    n_small: int,
     fs: float,
     vref: float,
     a_in_ratio: float,
     sigma_ktc_uv: float,
     sigma_cmp_uv: float,
 ) -> dict[str, Any]:
-    """Analyze transient-noise coherent FFT vs analytical budget and grounded-input histogram."""
+    """Compare the noise of a full-scale and a small coherent sine with the analytical budget."""
     lsb_v = (2.0 * vref) / (2**n_bits)
 
     d_fft = parse_psf_ascii(_find_tran(psf_dir, "tran_fft"))
@@ -300,17 +305,26 @@ def analyze_noise_hist(
     snr_theory_db = 10.0 * math.log10(p_sig / p_tot_theory)
     enob_theory = (snr_theory_db - 1.7609125905568124) / 6.020599913279624
 
-    # Grounded-input code histogram
-    d_hist = parse_psf_ascii(_find_tran(psf_dir, "tran_hist"))
-    _, code_hist = extract_uniform_strobe(d_hist["time"], d_hist["CODE"])
-    if len(code_hist) < n_hist:
-        raise RuntimeError(f"Expected >= {n_hist} histogram samples, got {len(code_hist)}")
-    c_hist = np.rint(code_hist)[-n_hist:]
-
-    sigma_total_lsb = float(np.std(c_hist, ddof=1))
-    sigma_in_lsb = math.sqrt(max(sigma_total_lsb**2 - (1.0 / 12.0), 0.0))
+    # Small sine over several codes. Its sweep spreads the quantization error evenly, so
+    # sigma_in^2 = sigma_total^2 - 1/12 holds for any noise level. With a constant input it
+    # fails below about 0.5 LSB rms: the result then depends on where the input sits in a code.
+    d_small = parse_psf_ascii(_find_tran(psf_dir, "tran_small"))
+    _, code_small = extract_uniform_strobe(d_small["time"], d_small["CODE"])
+    if len(code_small) < n_small:
+        raise RuntimeError(f"Expected >= {n_small} small-sine samples, got {len(code_small)}")
+    c_small = np.rint(code_small)[-n_small:]
+    w = 2.0 * math.pi * m_bin / n_fft * np.arange(n_small)
+    a_mat = np.column_stack([np.ones(n_small), np.cos(w), np.sin(w)])
+    coef, *_ = np.linalg.lstsq(a_mat, c_small, rcond=None)
+    var_total = float(np.sum((c_small - a_mat @ coef) ** 2) / (n_small - 3))
+    # One-sigma statistical error of the variance estimate, carried over to sigma_in
+    var_err = var_total * math.sqrt(2.0 / (n_small - 3))
+    var_in = var_total - 1.0 / 12.0
+    sigma_total_lsb = math.sqrt(var_total)
+    sigma_in_lsb = math.sqrt(max(var_in, 0.0))
+    sigma_in_hi_lsb = math.sqrt(max(var_in + 2.0 * var_err, 0.0))
     mid_code = (2 ** (n_bits - 1)) - 0.5
-    offset_lsb = float(np.mean(c_hist) - mid_code)
+    offset_lsb = float(coef[0] - mid_code)
 
     return {
         "lsb_mv": lsb_v * 1e3,
@@ -323,19 +337,21 @@ def analyze_noise_hist(
             "snr_theory_db": snr_theory_db,
             "enob_theory": enob_theory,
             "snr_delta_vs_theory_db": m_fft["snr_db"] - snr_theory_db,
+            "snr_err_1s_db": 4.343 * math.sqrt(2.0 / n_fft),
         },
-        "histogram": {
-            "n_hist": float(n_hist),
+        "small_sine": {
+            "n_samples": float(n_small),
+            "amp_lsb": math.hypot(coef[1], coef[2]),
             "sigma_total_lsb": sigma_total_lsb,
             "sigma_total_uvrms": sigma_total_lsb * lsb_v * 1e6,
             "sigma_in_lsb": sigma_in_lsb,
             "sigma_in_uvrms": sigma_in_lsb * lsb_v * 1e6,
+            "sigma_in_upper_2s_uvrms": sigma_in_hi_lsb * lsb_v * 1e6,
             "sigma_in_theory_uvrms": math.sqrt(p_ktc + p_cmp) * 1e6,
             "offset_lsb": offset_lsb,
             "offset_mv": offset_lsb * lsb_v * 1e3,
-            "code_min": float(np.min(c_hist)),
-            "code_max": float(np.max(c_hist)),
-            "unique_codes": float(len(np.unique(c_hist))),
+            "code_min": float(np.min(c_small)),
+            "code_max": float(np.max(c_small)),
         },
     }
 
@@ -371,6 +387,9 @@ def analyze_psrr_cmrr(
     v_rip_peak = 0.5 * v_rip_pp
     psrr_db = 20.0 * math.log10(v_rip_peak / max(v_spur_peak, 1e-15))
     f_rip_spur_dbfs = 10.0 * math.log10(p_rip_v / (0.5 * vref**2))
+    # Largest PSRR this run can show: ripple against the average power of a noise bin
+    others = np.delete(pwr_v[1:], [b - 1 for b in {m_bin, m_rip, _fold_bin(m_bin - m_rip, n_fft), _fold_bin(m_bin + m_rip, n_fft)}])
+    psrr_limit_db = 20.0 * math.log10(v_rip_peak / math.sqrt(2.0 * float(np.mean(others))))
 
     im_lo_bin = _fold_bin(m_bin - m_rip, n_fft)
     im_hi_bin = _fold_bin(m_bin + m_rip, n_fft)
@@ -407,6 +426,7 @@ def analyze_psrr_cmrr(
             "v_rip_pp_mv": v_rip_pp * 1e3,
             "f_rip_hz": fs * m_rip / n_fft,
             "psrr_db": psrr_db,
+            "psrr_measurable_max_db": psrr_limit_db,
             "f_rip_spur_mv": v_spur_peak * 1e3,
             "f_rip_spur_dbfs": f_rip_spur_dbfs,
             "im_lo_bin": float(im_lo_bin),
@@ -451,14 +471,20 @@ def analyze_input_driver(
         win_code = np.rint(code_raw)[-n_fft:]
         m = coherent_fft_metrics(win_code, m_bin=m_bin, fs=fs)
 
-        # Acquisition-end kickback settling error right before CLKS falls
+        # Error right before CLKS falls against the unloaded copy of the driver. Its part at the
+        # input frequency is a gain and phase error (the array also adds RC lag); the rest distorts.
         v_err = ((vip - vin) - (vip_ref - vin_ref))[-n_fft:]
+        w = 2.0 * math.pi * m_bin / n_fft * np.arange(n_fft)
+        a_mat = np.column_stack([np.ones(n_fft), np.cos(w), np.sin(w)])
+        coef, *_ = np.linalg.lstsq(a_mat, v_err, rcond=None)
+        v_nonlin = v_err - a_mat @ coef
         err_pk = float(np.max(np.abs(v_err)))
         err_rms = float(np.sqrt(np.mean(v_err**2)))
         out_cases[label] = {
             "settle_err_peak_mv": err_pk * 1e3,
             "settle_err_peak_lsb": err_pk / lsb_v,
             "settle_err_rms_lsb": err_rms / lsb_v,
+            "settle_err_nonlinear_peak_lsb": float(np.max(np.abs(v_nonlin))) / lsb_v,
             "enob": m["enob"],
             "sndr_db": m["sndr_db"],
             "sfdr_db": m["sfdr_db"],
@@ -519,8 +545,9 @@ def analyze_erbw_jitter(
             frac = (e0 - target_enob) / (e0 - e1)
             erbw_hz = 10.0 ** (math.log10(f0) + frac * (math.log10(f1) - math.log10(f0)))
             break
-    if math.isnan(erbw_hz):
-        # Extrapolate using SNR_jit slope if 0.5-bit drop occurs beyond highest frequency
+    # No 0.5-bit drop in the sweep: the highest tested frequency is only a lower bound
+    erbw_is_lower_bound = math.isnan(erbw_hz)
+    if erbw_is_lower_bound:
         erbw_hz = points[-1]["fin_hz"]
 
     # Invert RMS aperture jitter from lowest vs highest frequency SNR
@@ -539,8 +566,11 @@ def analyze_erbw_jitter(
         "enob_drop_total_bits": enob_ref - points[-1]["enob"],
         "erbw_hz": erbw_hz,
         "erbw_mhz": erbw_hz * 1e-6,
+        "erbw_is_lower_bound": erbw_is_lower_bound,
         "t_j_est_fs": t_j_est_fs,
         "t_j_est_ps": t_j_est_fs * 1e-3,
+        # Jitter error power follows cos^2, which leaves 2/3 of the samples effective
+        "t_j_rel_err_1s": 1.0 / math.sqrt(4.0 * n_fft / 3.0),
     }
     if t_jitter_inj_fs is not None and t_jitter_inj_fs > 0.0:
         res["t_jitter_inj_fs"] = t_jitter_inj_fs
@@ -697,12 +727,12 @@ def main(argv: list[str] | None = None) -> int:
     p_vr.add_argument("--vref", type=float, default=0.9)
     p_vr.add_argument("--vdd", type=float, default=0.9)
 
-    p_nh = sub.add_parser("noise_hist", help="Analyze trannoise FFT & grounded histogram from tb_sar_adc_trannoise_fft.scs")
+    p_nh = sub.add_parser("noise", help="Compare full-scale and small-sine noise with the budget, from tb_sar_adc_trannoise_fft.scs")
     p_nh.add_argument("psf_dir", type=Path)
     p_nh.add_argument("--n-bits", type=int, default=10)
-    p_nh.add_argument("--n-fft", type=int, default=256)
-    p_nh.add_argument("--m-bin", type=int, default=43)
-    p_nh.add_argument("--n-hist", type=int, default=512)
+    p_nh.add_argument("--n-fft", type=int, default=1024)
+    p_nh.add_argument("--m-bin", type=int, default=167)
+    p_nh.add_argument("--n-small", type=int, default=1024)
     p_nh.add_argument("--fs", type=float, default=50e6)
     p_nh.add_argument("--vref", type=float, default=0.9)
     p_nh.add_argument("--a-in-ratio", type=float, default=0.90)
@@ -730,9 +760,9 @@ def main(argv: list[str] | None = None) -> int:
 
     p_ej = sub.add_parser("erbw_jitter", help="Extract ERBW & aperture jitter from tb_sar_adc_erbw_jitter.scs")
     p_ej.add_argument("psf_dir", type=Path)
-    p_ej.add_argument("--n-fft", type=int, default=256)
+    p_ej.add_argument("--n-fft", type=int, default=512)
     p_ej.add_argument("--fs", type=float, default=50e6)
-    p_ej.add_argument("--m-bins", type=str, default="7,59,113,233")
+    p_ej.add_argument("--m-bins", type=str, default="13,117,227,467")
     p_ej.add_argument("--t-jitter-inj-fs", type=float, default=None)
 
     p_ti = sub.add_parser("ti_sar", help="Analyze 4-channel TI-SAR mismatch spurs & foreground calibration from tb_ti_sar_mismatch.scs")
@@ -769,13 +799,13 @@ def main(argv: list[str] | None = None) -> int:
             vref=args.vref,
             vdd=args.vdd,
         )
-    elif args.mode == "noise_hist":
-        res = analyze_noise_hist(
+    elif args.mode == "noise":
+        res = analyze_noise(
             args.psf_dir,
             n_bits=args.n_bits,
             n_fft=args.n_fft,
             m_bin=args.m_bin,
-            n_hist=args.n_hist,
+            n_small=args.n_small,
             fs=args.fs,
             vref=args.vref,
             a_in_ratio=args.a_in_ratio,

@@ -1,12 +1,11 @@
 // =============================================================================
 // Process-Independent Dynamic Comparator Testbench — Transient Noise Cross-Check
 // =============================================================================
-// Runs `n_cycles` comparisons (after `n_warmup` cycles) with thermal/flicker
-// transient noise enabled. Count DCMPN vs DCMPP decisions at 2-3 small `vidin`
-// values (e.g. 0.5*sigma .. 2*sigma) and fit P(decision=1) = Phi(vidin / sigma)
-// to cross-check the PSS + PNOISE result independently.
-//
-// Important:
+// Runs `n_cycles` comparisons (after `n_warmup` cycles) with transient noise at
+// +vidin (`tran_pos`) and -vidin (`tran_neg`). The analyzer fits
+// P(high) = Phi((vid - offset) / sigma), so an offset does not corrupt sigma.
+//   - Choose vidin near 1 to 2 sigma. 300 cycles then give about 5 % (1 sigma).
+//   - fmax_noise must cover the comparator noise bandwidth, about 1/(2*pi*tau).
 //   - Keep `noiseruns=1` (default when omitted); Maestro often injects 100.
 //   - Keep `save=selected` with only DCMPP/DCMPN so PSF stays small.
 //
@@ -23,7 +22,8 @@ include "dut_subckt.scs"
 parameters \
     vdd=0.8 \
     vcm=0.4 \
-    vidin=500u \
+    vidin=400u \
+    vsign=1 \
     tclk=1n \
     tr=10p \
     tf=10p \
@@ -37,8 +37,8 @@ parameters \
 
 VSUP (VDD 0) vsource dc=vdd type=dc
 VGND (VSS 0) vsource dc=0 type=dc
-VVIP (VIP 0) vsource dc=vcm+0.5*vidin type=dc
-VVIN (VIN 0) vsource dc=vcm-0.5*vidin type=dc
+VVIP (VIP 0) vsource dc=vcm+0.5*vsign*vidin type=dc
+VVIN (VIN 0) vsource dc=vcm-0.5*vsign*vidin type=dc
 VCK  (CMPCK 0) vsource type=pulse val0=0 val1=vdd \
     period=tclk delay=tclk/2 rise=tr fall=tf width=tclk/2
 
@@ -53,8 +53,13 @@ simulatorOptions options psfversion="1.4.0" \
     gmin=1e-12 rforce=1 maxnotes=5 maxwarns=5 digits=5 cols=80 \
     pivrel=1e-3 checklimitdest=psf
 
-tran tran stop=(n_warmup+n_cycles)*tclk errpreset=moderate \
+tran_pos tran stop=(n_warmup+n_cycles)*tclk errpreset=moderate \
     noisefmax=fmax_noise noisefmin=fmin_noise noiseseed=noise_seed \
+    noisescale=1 annotate=status maxiters=5
+
+alt_neg alter param=vsign value=-1
+tran_neg tran stop=(n_warmup+n_cycles)*tclk errpreset=moderate \
+    noisefmax=fmax_noise noisefmin=fmin_noise noiseseed=noise_seed+100 \
     noisescale=1 annotate=status maxiters=5
 
 save DCMPP DCMPN

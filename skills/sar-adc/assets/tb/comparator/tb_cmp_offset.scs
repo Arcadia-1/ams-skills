@@ -3,12 +3,13 @@
 // =============================================================================
 // Uses `cmp_bisect.va` (mode=1) to binary-search the comparator input-referred
 // offset within +/-vrange over `n_bits` clock cycles:
-//   - Static / Monte Carlo mismatch offset: set vpre=0, n_cycles=18 (~16-bit res)
+//   - Static / Monte Carlo mismatch offset: set vpre=0, n_cycles=18 (final step vrange/2^17)
 //   - Memory / hysteresis effect: run twice with vpre=+100m and vpre=-100m
 //     (set n_cycles=36 since every test cycle is preceded by a pre-charge cycle);
 //     offset(+vpre) - offset(-vpre) = 2 * memory_effect.
 //
 // Read the converged offset from VMON at t = stop (or from the Spectre log).
+// A result at +/-vrange means the offset lies outside the search range.
 //
 // DUT interface contract:
 //   subckt dut_cmp CMPCK DCMPN DCMPP VDD VIN VIP VSS

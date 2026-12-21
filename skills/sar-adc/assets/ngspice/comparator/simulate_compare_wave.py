@@ -2,7 +2,7 @@
 """
 simulate_compare_wave.py
 ========================
-Run StrongArm and Miyahara waveform simulations in parallel (3 cycles).
+Run StrongArm and Parallel-input latch waveform simulations in parallel (3 cycles).
 Accepts an arbitrary Vin_diff so the same engine is used for both 1mV and 1µV cases.
 """
 
@@ -129,11 +129,11 @@ def _sim_strongarm(vin_mv):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Miyahara waveform
+# Parallel-input latch waveform
 # ─────────────────────────────────────────────────────────────────────────────
 def _sim_miyahara(vin_mv):
     tag = f"compare_miy_{vin_mv:+.6g}mv".replace("+", "p").replace("-", "n").replace(".", "p")
-    print(f"  [Miyahara  Vin={vin_mv:+g}mV] starting ...", flush=True)
+    print(f"  [Parallel-input latch  Vin={vin_mv:+g}mV] starting ...", flush=True)
     t0 = time.perf_counter()
 
     dut_include, dut_tmp = _render_dut("comparator_miyahara.cir.tmpl",
@@ -159,7 +159,7 @@ def _sim_miyahara(vin_mv):
         if dut_tmp: os.unlink(dut_tmp)
 
     elapsed = time.perf_counter() - t0
-    print(f"  [Miyahara ] exit {rc}, {elapsed:.1f}s", flush=True)
+    print(f"  [Parallel ] exit {rc}, {elapsed:.1f}s", flush=True)
 
     t, clk  = _load(paths["clk"])
     _, inp  = _load(paths["inp"])
@@ -170,9 +170,9 @@ def _sim_miyahara(vin_mv):
     _, outn = _load(paths["outn"])
 
     elapsed = time.perf_counter() - t0
-    print(f"  [Miyahara  Vin={vin_mv:+g}mV] exit {rc}, {elapsed:.1f}s", flush=True)
+    print(f"  [Parallel-input latch  Vin={vin_mv:+g}mV] exit {rc}, {elapsed:.1f}s", flush=True)
 
-    return dict(topo="Miyahara", rc=rc, vin_mv=vin_mv,
+    return dict(topo="Parallel-input latch", rc=rc, vin_mv=vin_mv,
                 time=t, clk=clk, inp=inp, inn=inn,
                 vxp=None, vxn=None,
                 vlp=vlp, vln=vln,
@@ -183,8 +183,8 @@ def _sim_miyahara(vin_mv):
 # Public API
 # ─────────────────────────────────────────────────────────────────────────────
 def simulate_both(vin_mv):
-    """Run SA and Miyahara in parallel for given Vin_diff [mV]. Returns (sa, miy)."""
-    print(f"\n=== Waveform Comparison: StrongArm vs Miyahara  Vin={vin_mv:+g}mV, 3 cycles ===")
+    """Run SA and Parallel-input latch in parallel for given Vin_diff [mV]. Returns (sa, miy)."""
+    print(f"\n=== Waveform Comparison: StrongArm vs Parallel-input latch  Vin={vin_mv:+g}mV, 3 cycles ===")
     with ThreadPoolExecutor(max_workers=2) as pool:
         f_sa  = pool.submit(_sim_strongarm, vin_mv)
         f_miy = pool.submit(_sim_miyahara,  vin_mv)

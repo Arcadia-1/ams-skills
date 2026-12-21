@@ -1,7 +1,8 @@
 // Process-independent behavioral sampling switch (bootstrapped vs. plain NMOS)
 //
 // Models:
-//   - mode = 0 (bootstrapped): VG = VIN + vdd_eff -> constant Vgs -> flat Ron
+//   - mode = 0 (bootstrapped): VG = (1 - c_ratio)*(vdd + VIN) -> nearly constant Vgs
+//     The parasitic on the boosted node also makes Vgs fall by c_ratio*VIN
 //   - mode = 1 (plain NMOS)  : VG = vdd -> Vgs = vdd - Vmid -> signal-dependent Ron
 //     causing HD2/HD3 sampling distortion on high-frequency sine inputs
 //   - Smooth switch conductance transition + optional overlap clock feedthrough (c_ov)
@@ -22,9 +23,9 @@ module va_bootstrap_sw(
 parameter integer mode         = 0    from [0:1];    // 0=bootstrapped, 1=plain NMOS
 parameter real    vdd          = 0.9  from (0:inf);
 parameter real    vth          = 0.25 from (0:inf);  // NMOS threshold voltage [V]
-parameter real    ron0         = 50.0 from (0:inf);  // nominal on-resistance at Vov = vdd-vth [ohm]
+parameter real    ron0         = 50.0 from (0:inf);  // on-resistance at Vov = vdd-vth [ohm]
 parameter real    roff         = 1e9  from (0:inf);  // off-resistance [ohm]
-parameter real    c_ratio      = 0.08 from [0:0.5);  // bootstrap droop C_par/(CB+C_par)
+parameter real    c_ratio      = 0.08 from [0:0.5);  // boost loss C_par/(CB+C_par)
 parameter real    c_ov         = 0.0  from [0:inf);  // gate-to-output overlap cap [F]
 parameter real    t_jitter_rms = 0.0  from [0:inf);  // RMS aperture jitter on CLKS fall [s]
 parameter integer jitter_seed  = 1;                  // PRNG seed for aperture jitter
@@ -110,9 +111,9 @@ analog begin
     vov_nom  = max(vdd - vth, 0.05);
 
     if (mode == 0) begin
-        // Bootstrapped gate: VG = (1 - c_ratio)*vdd_sense + VIN during ON
-        vg_val  = clk_norm * ((1.0 - c_ratio) * vdd_sense + V(VIN));
-        vgs_eff = (1.0 - c_ratio) * vdd_sense;
+        // Charge conservation: Vgs = (CB*VDD - C_par*VIN) / (CB + C_par) during ON
+        vg_val  = clk_norm * (1.0 - c_ratio) * (vdd_sense + V(VIN));
+        vgs_eff = (1.0 - c_ratio) * vdd_sense - c_ratio * vmid;
     end else begin
         // Plain NMOS gate: VG = vdd_sense during ON -> Vgs shrinks with input voltage
         vg_val  = clk_norm * vdd_sense;

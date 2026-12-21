@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Process-independent dynamic comparator testbench runner and PSF analyzer.
+"""Dynamic comparator testbench runner and PSF ASCII analyzer.
 
-Runs the standalone Spectre testbenches in this directory (PSS+PNOISE, DELAY,
-TRANNOISE, OFFSET) against any external models + DUT subcircuit, parses the
-resulting PSF ASCII waveforms, and extracts metrics using the same definitions
-as Cadence ADE Maestro.
+Analyze one finished run (made with common/run_deck.py):
+  python run_cmp_tb.py --analyze pss_pnoise <raw_dir> [--set vidin=1m tclk=1n]
+  tests: pss_pnoise, delay, trannoise, offset, kickback
 
-Zero foundry paths or PDK parameters are hardcoded here; supply them via CLI
-flags or a small JSON config at runtime.
+Or stage, run and analyze many circuits, corners and sweeps from a JSON file:
+  python run_cmp_tb.py --config runs.json --work-dir WORK/cmp
+
+``--set`` and the JSON parameters must repeat every deck parameter that differs
+from the deck default (vdd, vidin, tclk, v_observe, vrange, n_warmup, n_cycles).
 """
 
 from __future__ import annotations
@@ -29,6 +31,13 @@ from typing import Any
 import numpy as np
 
 TB_DIR = Path(__file__).resolve().parent
+TESTS = {
+    "pss_pnoise": "tb_cmp_pss_pnoise.scs",
+    "delay": "tb_cmp_delay.scs",
+    "trannoise": "tb_cmp_trannoise.scs",
+    "offset": "tb_cmp_offset.scs",
+    "kickback": "tb_cmp_kickback.scs",
+}
 _TRAPZ = getattr(np, "trapezoid", None) or getattr(np, "trapz", None)
 
 
@@ -212,7 +221,7 @@ def analyze_pss_pnoise(
     t_027 = crossings(t, diff_latch, 0.2718, "rising")
     tau = (t_027[0] - t_01[0]) if (t_01 and t_027) else math.nan
 
-    # Input-referred RMS noise (exact _TB_L5_COMPARATOR / Maestro formula)
+    # Input-referred RMS noise: integrate the squared spectrum up to fclk/2
     freq = pn["freq"]
     out_psd_sqrt = pn["out"]  # V / sqrt(Hz)
     noise_bw = 0.5 / tclk
@@ -271,38 +280,48 @@ def analyze_delay(raw_dir: Path, *, vdd: float, tclk: float) -> dict[str, Any]:
 def analyze_trannoise(
     raw_dir: Path, *, vdd: float, vidin: float, tclk: float, n_warmup: int = 2, n_cycles: int = 300
 ) -> dict[str, Any]:
-    """Count DCMPN/DCMPP decisions and estimate probit input-referred sigma."""
+    """Fit sigma and offset from decision counts at +vidin and -vidin.
+
+    P(+) = Phi((vid - offset) / sigma) at two inputs gives both unknowns, so a
+    comparator offset no longer corrupts sigma. Decisions are read just before
+    CMPCK falls, so outputs that reset high and outputs that reset low both work.
+    """
+    nd = NormalDist()
+    z: list[float] = []
+    var_z: list[float] = []
+    out: dict[str, Any] = {}
+    for label in ("pos", "neg"):
+        tr = parse_psf_ascii(find_single(raw_dir, [f"tran_{label}.tran.tran", f"tran_{label}.tran", f"*tran_{label}*.tran*"]))
+        # CMPCK rises at (k + 0.5) * tclk and falls at (k + 1) * tclk
+        t_read = (n_warmup + np.arange(n_cycles) + 0.98) * tclk
+        diff = np.interp(t_read, tr["time"], tr["DCMPP"] - tr["DCMPN"])
+        n_pos = int(np.sum(diff > 0.5 * vdd))
+        n_neg = int(np.sum(diff < -0.5 * vdd))
+        out[f"n_high_{label}"] = n_pos
+        out[f"n_low_{label}"] = n_neg
+        out[f"n_undecided_{label}"] = n_cycles - n_pos - n_neg
+        n = n_pos + n_neg
+        if 0 < n_pos < n:
+            p = n_pos / n
+            z.append(nd.inv_cdf(p))
+            var_z.append(p * (1.0 - p) / n / nd.pdf(z[-1]) ** 2)
+    out.update(sigma_mV=math.nan, sigma_rel_err_1s=math.nan, offset_mV=math.nan)
+    if len(z) == 2 and z[0] > z[1]:
+        sigma = 2.0 * vidin / (z[0] - z[1])
+        out["sigma_mV"] = sigma * 1e3
+        out["sigma_rel_err_1s"] = math.sqrt(sum(var_z)) / (z[0] - z[1])
+        out["offset_mV"] = -0.5 * sigma * (z[0] + z[1]) * 1e3
+    else:
+        out["note"] = "all decisions equal at one input: the offset exceeds vidin, or vidin is far above sigma"
+    return out
+
+
+def analyze_offset(raw_dir: Path, *, vrange: float) -> dict[str, Any]:
+    """Read the bisected input-referred offset from VMON; flag a search that hit its range limit."""
     tran_file = find_single(raw_dir, ["tran.tran.tran", "tran.tran", "*.tran"])
-    tr = parse_psf_ascii(tran_file)
-    t = tr["time"]
-    dp = tr["DCMPP"]
-    dn = tr["DCMPN"]
-    t0 = n_warmup * tclk
-    t1 = (n_warmup + n_cycles) * tclk
-    tc, dpc = clip_xy(t, dp, t0, t1)
-    _, dnc = clip_xy(t, dn, t0, t1)
-
-    n_dn = len(crossings(tc, dnc, vdd / 2.0, "falling"))
-    n_dp = len(crossings(tc, dpc, vdd / 2.0, "falling"))
-    tot = n_dn + n_dp
-    sigma_mv = math.nan
-    if tot > 0 and 0 < n_dn < tot:
-        z = NormalDist().inv_cdf(n_dn / tot)
-        if z != 0:
-            sigma_mv = (vidin / z) * 1e3
-    return {
-        "n_DCMPN": n_dn,
-        "n_DCMPP": n_dp,
-        "sigma_mV": sigma_mv,
-    }
-
-
-def analyze_offset(raw_dir: Path) -> dict[str, Any]:
-    """Read final bisected input-referred offset from VMON."""
-    tran_file = find_single(raw_dir, ["tran.tran.tran", "tran.tran", "*.tran"])
-    tr = parse_psf_ascii(tran_file)
-    vmon = tr["VMON"]
-    return {"offset_mV": float(vmon[-1]) * 1e3}
+    vmon = parse_psf_ascii(tran_file)["VMON"]
+    vos = float(vmon[-1])
+    return {"offset_mV": vos * 1e3, "in_range": bool(abs(vos) < 0.99 * vrange)}
 
 
 def _eng_to_float(val: str) -> float:
@@ -316,38 +335,8 @@ def _eng_to_float(val: str) -> float:
     return float(s)
 
 
-def stage_and_run_case(
-    *,
-    test: str,
-    run_dir: Path,
-    models_text: str,
-    dut_text: str,
-    params: dict[str, str],
-    latch_p: str,
-    latch_n: str,
-    spectre_cmd: str,
-    spectre_args: list[str],
-) -> dict[str, Any]:
-    run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / "models_corner.scs").write_text(models_text)
-    (run_dir / "dut_subckt.scs").write_text(dut_text)
-
-    tb_map = {
-        "pss_pnoise": "tb_cmp_pss_pnoise.scs",
-        "delay": "tb_cmp_delay.scs",
-        "trannoise": "tb_cmp_trannoise.scs",
-        "offset": "tb_cmp_offset.scs",
-        "kickback": "tb_cmp_kickback.scs",
-    }
-    src_tb = TB_DIR / tb_map[test]
-    deck_txt = patch_deck(src_tb.read_text(), params, latch_p=latch_p, latch_n=latch_n)
-    deck_path = run_dir / src_tb.name
-    deck_path.write_text(deck_txt)
-    if test == "offset":
-        shutil.copy2(TB_DIR / "cmp_bisect.va", run_dir / "cmp_bisect.va")
-
-    raw_dir = run_spectre(spectre_cmd, deck_path, extra_args=spectre_args)
-
+def analyze_case(test: str, raw_dir: Path, params: dict[str, str], *, latch_p: str, latch_n: str) -> dict[str, Any]:
+    """Analyze one raw folder; ``params`` holds the deck parameters that differ from the defaults."""
     vdd = _eng_to_float(params.get("vdd", "0.8"))
     tclk = _eng_to_float(params.get("tclk", "1n"))
     if test == "pss_pnoise":
@@ -366,7 +355,7 @@ def stage_and_run_case(
         return analyze_trannoise(
             raw_dir,
             vdd=vdd,
-            vidin=_eng_to_float(params.get("vidin", "500u")),
+            vidin=_eng_to_float(params.get("vidin", "400u")),
             tclk=tclk,
             n_warmup=int(params.get("n_warmup", "2")),
             n_cycles=int(params.get("n_cycles", "300")),
@@ -383,16 +372,58 @@ def stage_and_run_case(
             n_bits=int(params.get("n_bits", "10")),
             vidin=_eng_to_float(params.get("vidin", "1m")),
         )
-    return analyze_offset(raw_dir)
+    return analyze_offset(raw_dir, vrange=_eng_to_float(params.get("vrange", "50m")))
+
+
+def stage_and_run_case(
+    *,
+    test: str,
+    run_dir: Path,
+    models_text: str,
+    dut_text: str,
+    params: dict[str, str],
+    latch_p: str,
+    latch_n: str,
+    spectre_cmd: str,
+    spectre_args: list[str],
+) -> dict[str, Any]:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "models_corner.scs").write_text(models_text)
+    (run_dir / "dut_subckt.scs").write_text(dut_text)
+
+    src_tb = TB_DIR / TESTS[test]
+    deck_txt = patch_deck(src_tb.read_text(), params, latch_p=latch_p, latch_n=latch_n)
+    deck_path = run_dir / src_tb.name
+    deck_path.write_text(deck_txt)
+    if test == "offset":
+        shutil.copy2(TB_DIR / "cmp_bisect.va", run_dir / "cmp_bisect.va")
+
+    raw_dir = run_spectre(spectre_cmd, deck_path, extra_args=spectre_args)
+    return analyze_case(test, raw_dir, params, latch_p=latch_p, latch_n=latch_n)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run process-independent comparator Spectre TBs.")
-    ap.add_argument("--config", required=True, help="JSON run config specifying models, DUT, corners, tests")
-    ap.add_argument("--work-dir", required=True, help="Output directory for staged runs and summary.json")
+    ap.add_argument("--analyze", nargs=2, metavar=("TEST", "RAW_DIR"), help="Analyze one finished run")
+    ap.add_argument("--set", nargs="*", default=[], metavar="NAME=VALUE", help="Deck parameters changed from the defaults")
+    ap.add_argument("--latch-p", default="I0.LP", help="Latch node that ends high for VIP > VIN")
+    ap.add_argument("--latch-n", default="I0.LM", help="Latch node that ends low for VIP > VIN")
+    ap.add_argument("--config", help="JSON run config specifying models, DUT, corners, tests")
+    ap.add_argument("--work-dir", help="Output directory for staged runs and summary.json")
     ap.add_argument("--spectre", default=os.environ.get("SPECTRE_BIN", "spectre"), help="Spectre binary")
     ap.add_argument("--max-workers", type=int, default=6, help="Parallel Spectre jobs")
     args = ap.parse_args()
+
+    if args.analyze:
+        test, raw = args.analyze
+        if test not in TESTS:
+            ap.error(f"unknown test {test}; choose from {', '.join(TESTS)}")
+        params = dict(item.split("=", 1) for item in args.set)
+        res = analyze_case(test, Path(raw), params, latch_p=args.latch_p, latch_n=args.latch_n)
+        print(json.dumps(res, indent=2))
+        return 0
+    if not (args.config and args.work_dir):
+        ap.error("give --analyze TEST RAW_DIR, or both --config and --work-dir")
 
     cfg = json.loads(Path(args.config).read_text())
     work_dir = Path(args.work_dir)

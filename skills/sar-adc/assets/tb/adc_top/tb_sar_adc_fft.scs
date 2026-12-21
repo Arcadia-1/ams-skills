@@ -11,9 +11,8 @@
 //   - `va_dac_10b_diff.va` latches `DOUT[9:0]` on `CLKS` rising edge (capturing
 //     the completed word from the previous cycle) and is strobed cleanly at
 //     `t_settle + 0.1*ts` with zero switching glitches
-//   - To add circuit thermal noise, append `noisefmax=5*fs noiseruns=1` to `tran`
-//     (always use `noiseruns=1` for multi-cycle FFT; never default Maestro sweeps)
-//   - Run Spectre with `+aps` (avoid `+mx`, which can degrade ENOB by ~0.3 bit)
+//   - For circuit noise use tb_sar_adc_trannoise_fft.scs
+//   - Run with +preset=cx -preset_override (avoid mx, which can cost ~0.3 bit ENOB)
 //
 // DUT interface contract (10-bit fully differential SAR ADC):
 //   subckt dut_sar_adc VIP VIN CLKS \

@@ -6,8 +6,7 @@
       "prompt": "I am starting a 10-bit 100 MS/s SAR ADC design from scratch. Give me a practical design flow from target specs to block-level decisions, including what I should budget before discussing transistor sizes.",
       "expected_output": "Should follow the design workflow: clarify specs, derive first-order budgets such as full swing, LSB, quantization noise, kT/C noise, comparator noise, aperture jitter, and timing margin, then choose architecture and identify dominant limiters before giving circuit-level advice.",
       "files": [
-        "references/design-and-tradeoffs.md",
-        "references/core-architecture.md"
+        "references/design-and-tradeoffs.md"
       ]
     },
     {
@@ -15,7 +14,6 @@
       "prompt": "Explain SAR ADC operation using the residue-voltage viewpoint instead of the usual threshold-comparison story. I want an intuitive but technically correct explanation.",
       "expected_output": "Should explain that SAR conversion is binary search on residue, describe sampled differential input minus CDAC correction, mention charge redistribution and normalized residue movement toward zero.",
       "files": [
-        "references/core-architecture.md",
         "references/cdac.md"
       ]
     },
@@ -33,7 +31,7 @@
       "prompt": "How should I choose between top-plate sampling and bottom-plate sampling in a SAR ADC if my main concern is linearity?",
       "expected_output": "Should compare top-plate and bottom-plate sampling, explain the role of input-dependent charge injection and clock feedthrough, mention the extra timing complexity and bootstrapped switch tradeoff, and conclude that bottom-plate sampling is generally stronger for high-linearity designs.",
       "files": [
-        "references/design-and-tradeoffs.md",
+        "references/cdac.md",
         "references/bootstrap_switch.md"
       ]
     },
@@ -42,7 +40,6 @@
       "prompt": "I keep hearing that asynchronous SAR is faster than synchronous SAR. Explain the real timing difference and what timing paths I actually need to check.",
       "expected_output": "Should explain fixed per-bit windows versus dynamically shared conversion time, state that async logic is a state-sequenced timing loop rather than just a faster clock style, and explicitly mention comparator delay, Valid generation, reset delay, logic delay, and DAC settling as timing checks.",
       "files": [
-        "references/core-architecture.md",
         "references/sar-logic.md"
       ]
     },
@@ -58,7 +55,7 @@
     {
       "id": 7,
       "prompt": "What is a sane way to set up SAR ADC full-swing and FFT simulation? I sometimes see clipping before the theoretical full-scale range.",
-      "expected_output": "Should explain that true usable full swing must be verified before FFT analysis, recommend driving near but below full scale (e.g., around 90 percent full scale or -0.5 to -1 dBFS), and explain that top-plate parasitics and capacitive division attenuate the sampled swing or shift the clipping point.",
+      "expected_output": "Should explain that true usable full swing must be verified before FFT analysis, recommend driving near but below full scale (e.g., around 90 percent full scale or -0.5 to -1 dBFS), and explain that top-plate parasitics attenuate the DAC steps but not the sampled input, so the ADC clips early at 2 Vref * Ctot / (Ctot + Cp).",
       "files": [
         "references/design-and-tradeoffs.md",
         "references/simulation-and-verification.md"
@@ -69,7 +66,7 @@
       "prompt": "How should I think about PVT and Monte Carlo for a SAR ADC without becoming absurdly pessimistic?",
       "expected_output": "Should distinguish local versus global variation, explain why mechanically stacking worst-case corners and local Monte Carlo can be overly pessimistic, mention the usefulness of global-only corners such as SSG or FFG when available, and relate margining to yield and product strategy.",
       "files": [
-        "references/robustness-and-system.md"
+        "references/design-and-tradeoffs.md"
       ]
     },
     {
@@ -77,7 +74,7 @@
       "prompt": "How should I think about metastability and BER in a high-speed SAR ADC? Is there any real substitute for giving the comparator more time?",
       "expected_output": "Should connect BER to metastability, mention MTF intuition, state that more regeneration time reduces metastability exponentially, explain why adding capacitive load to latch nodes or adding extra detection circuitry can backfire, and note why async SAR often behaves better than sync SAR in this regard.",
       "files": [
-        "references/robustness-and-system.md",
+        "references/design-and-tradeoffs.md",
         "references/comparator.md"
       ]
     },
@@ -87,6 +84,7 @@
       "expected_output": "Should point to the bundled Verilog-A assets under assets/va/ (CDAC, comparator, sync logic, async logic, ideal reconstruction DACs, and standalone 4-bit SAR), explain that they should be extended rather than rewritten from scratch, and tie them to the phased verification flow (behavioral -> hybrid -> transistor-level).",
       "files": [
         "SKILL.md",
+        "assets/va/README.md",
         "references/simulation-and-verification.md"
       ]
     },
@@ -95,7 +93,6 @@
       "prompt": "Why does a CDAC-based SAR ADC usually replace an explicit sample-and-hold plus standalone DAC structure? I want the practical reason, not just the block diagram answer.",
       "expected_output": "Should explain that CDACs merge sampling and DAC adjustment into one capacitor array, eliminate an active front-end S/H buffer (saving power and distortion), and become the practical default in fully differential SAR ADCs due to passive charge redistribution and matching.",
       "files": [
-        "references/core-architecture.md",
         "references/cdac.md"
       ]
     },
@@ -104,7 +101,6 @@
       "prompt": "How should I think about switching schemes in a SAR ADC if I care about common-mode movement, switching energy, and implementation burden?",
       "expected_output": "Should explain that switching is an architectural choice, compare conventional, monotonic, Vcm-based, and split/bidirectional options, and discuss the tradeoffs among common-mode shift, switching energy, and switch/reference complexity.",
       "files": [
-        "references/design-and-tradeoffs.md",
         "references/cdac.md"
       ]
     },
@@ -113,7 +109,6 @@
       "prompt": "I am trying to decide whether redundancy is worth adding to my SAR ADC. What real design pain does it relieve?",
       "expected_output": "Should explain redundancy (including sub-radix-2 capacitor weighting) in practical terms: relaxing intermediate-decision precision, easing CDAC settling and reference-recovery pressure, tolerating dynamic comparator offset/noise on early trials, and adding digital reconstruction overhead in exchange.",
       "files": [
-        "references/design-and-tradeoffs.md",
         "references/cdac.md"
       ]
     },
@@ -122,8 +117,7 @@
       "prompt": "For a moderate-bandwidth SAR ADC, which noise terms should I check first, and which ones can often be treated as secondary?",
       "expected_output": "Should prioritize quantization noise, sampling kT/C noise, and comparator noise for low-to-mid-bandwidth cases, while noting that aperture jitter becomes critical at higher input frequency and that harmonic distortion should be kept below the thermal/quantization noise floor.",
       "files": [
-        "references/design-and-tradeoffs.md",
-        "references/core-architecture.md"
+        "references/design-and-tradeoffs.md"
       ]
     },
     {
@@ -131,8 +125,7 @@
       "prompt": "I have a high-input-frequency SAR ADC use case. How do I know when clock jitter becomes a real system limit?",
       "expected_output": "Should provide the aperture-jitter SNR formula (SNR_jitter = -20*log10(2*pi*f_in*sigma_t)), compute the required jitter ceiling for the target input frequency, and explain that jitter can cap SNDR even when quantization, kT/C, and comparator noise are well within budget.",
       "files": [
-        "references/design-and-tradeoffs.md",
-        "references/robustness-and-system.md"
+        "references/design-and-tradeoffs.md"
       ]
     },
     {
@@ -140,7 +133,6 @@
       "prompt": "Why is a SAR ADC comparator described as a clocked decision element rather than just a static comparator, and why do fire and reset matter so much?",
       "expected_output": "Should describe the comparator as a clocked dynamic regenerative block with zero static DC current, explain precharge/reset versus integration/regeneration phases, and note that incomplete reset leaves residual voltage memory that corrupts the next decision.",
       "files": [
-        "references/core-architecture.md",
         "references/comparator.md"
       ]
     },
@@ -149,8 +141,7 @@
       "prompt": "What should I check around the reference path in a practical SAR ADC, and how do I choose between a big decap approach and a reference buffer?",
       "expected_output": "Should discuss reference stability and bit-to-bit recovery, compare large decoupling capacitor versus active reference-buffer strategies, mention area versus static power tradeoffs, and warn about LC ringing with bondwire/package inductance.",
       "files": [
-        "references/robustness-and-system.md",
-        "references/ldo.md"
+        "references/design-and-tradeoffs.md"
       ]
     },
     {
@@ -158,8 +149,7 @@
       "prompt": "How should I reason about the input path of a SAR ADC when the source is not a very strong driver?",
       "expected_output": "Should discuss source impedance and RC settling during the tracking window, kickback from the CDAC, when an input buffer or THA is needed, anti-alias filtering, and amplitude/common-mode matching.",
       "files": [
-        "references/robustness-and-system.md",
-        "references/bootstrap_switch.md"
+        "references/design-and-tradeoffs.md"
       ]
     },
     {
@@ -176,15 +166,14 @@
       "prompt": "I want to explain the difference between a teaching-level SAR ADC model and a shippable product-level ADC. What extra system concerns should I mention?",
       "expected_output": "Should explain that a shippable ADC requires closure beyond the ideal core, including usable full swing, slow-PVT timing margin, reference recovery, sampling linearity, yield/MC coverage, BER/metastability, supply/LDO integrity, clock jitter, input drive, and top-level integration.",
       "files": [
-        "references/core-architecture.md",
-        "references/robustness-and-system.md",
+        "references/design-and-tradeoffs.md",
         "references/integration.md"
       ]
     },
     {
       "id": 21,
       "prompt": "How do I accurately measure a dynamic comparator's input-referred noise and FoM in Spectre using PSS+PNOISE, and how should I cross-check it?",
-      "expected_output": "Should reference the bundled assets/tb/comparator/ suite and comparator.md: set harms >= 100 with autotstab=yes in PSS, use sampled full-spectrum PNOISE (noisetype=sampled, pnoisemethod=fullspectrum, pm0 jitterevent) at the latch threshold crossing, compute exact effective gain A_eff = V_OBSERVE / vidin (not an uncalibrated small-signal guess), compute FoM1 = E_comp * sigma_n^2 and FoM2 = E_comp * sigma_n^2 * t_cmp, and cross-check with multi-cycle trannoise (noiseruns=1) probit CDF fitting.",
+      "expected_output": "Should reference the bundled assets/tb/comparator/ suite and comparator.md: set harms >= 100 with autotstab=yes in PSS, use sampled full-spectrum PNOISE (noisetype=sampled, pnoisemethod=fullspectrum, pm0 jitterevent) at the latch threshold crossing, use the gain v_observe / vidin and integrate the squared V/sqrt(Hz) spectrum up to fclk/2, compute FoM1 = E_comp * sigma_n^2 and FoM2 = E_comp * sigma_n^2 * t_cmp, and cross-check with transient noise (noiseruns=1) by fitting decision counts at +vidin and -vidin, which separates offset from noise.",
       "files": [
         "references/comparator.md",
         "references/simulation-and-verification.md",
@@ -195,7 +184,7 @@
     {
       "id": 22,
       "prompt": "When should I choose a Miyahara two-stage dynamic comparator over a StrongARM latch, and what clock-loading pitfall should I watch for in an async SAR loop?",
-      "expected_output": "Should compare StrongARM (single-stage stacked, lower headroom tolerance, kickback directly from regenerating nodes) against Miyahara two-stage (separated pre-amp and latch, lower supply operation, independent noise/speed optimization, reduced kickback), and highlight that larger comparator clock switches load the async logic's CMPCK driver and affect closed-loop cycle time.",
+      "expected_output": "Should compare StrongARM (single-stage stacked, lower headroom tolerance, kickback directly from regenerating nodes) against Miyahara two-stage (second stage timed by the first-stage outputs, so no CLKB; separated pre-amp and latch, lower supply operation, independent noise/speed optimization, reduced kickback), and highlight that larger comparator clock switches load the async logic's CMPCK driver and affect closed-loop cycle time.",
       "files": [
         "references/comparator.md",
         "references/sar-logic.md"
@@ -221,7 +210,7 @@
     {
       "id": 25,
       "prompt": "My Spectre SAR ADC FFT shows ~0.3 bit worse ENOB than expected, huge raw output files, and an off-by-one sample mismatch. What Spectre and Maestro settings should I check?",
-      "expected_output": "Should check simulator accuracy mode (aps instead of mx, which can degrade ENOB by ~0.3 bit), strobeoutput=strobeonly (with strobedelay < strobeperiod and filtering out Spectre's off-grid t=0 / t=t_stop endpoints) with save=selected to keep waveform files compact and avoid spectral leakage, noiseruns=1 for multi-cycle transient noise, 1-sample output-register latency alignment before FFT, and ADE Maestro pitfalls such as GUI-only fields or definitionFiles not exported cleanly to standalone decks.",
+      "expected_output": "Should check the Spectre X preset (cx or ax with -preset_override, not mx, which can cost ~0.3 bit ENOB), strobeoutput=strobeonly (with strobedelay < strobeperiod and filtering out Spectre's off-grid t=0 / t=t_stop endpoints) with save=selected to keep waveform files compact and avoid spectral leakage, noiseruns=1 for multi-cycle transient noise, 1-sample output-register latency alignment before FFT, and ADE Maestro pitfalls such as GUI-only fields or definitionFiles not exported cleanly to standalone decks.",
       "files": [
         "references/simulation-and-verification.md",
         "assets/tb/adc_top/tb_sar_adc_fft.scs"
@@ -240,7 +229,7 @@
     {
       "id": 27,
       "prompt": "I want to verify my 10-bit asynchronous SAR ADC architecture in Spectre before designing transistors, including comparator thermal noise, metastability delay, and top-plate parasitic attenuation. Which bundled assets should I wire together?",
-      "expected_output": "Should point to the 10-bit behavioral Verilog-A library under assets/va/behavioral_10b/ (va_cdac_10b_diff.va with c_par_ratio/dm_msb/tau_settle, va_cmp_dynamic.va with vos/vnoise_rms/tau_regen, va_sar_logic_10b_async.va, va_dac_10b_diff.va) driven by assets/tb/adc_top/tb_sar_adc_fft.scs and tb_sar_adc_ramp_dnl.scs, and explain how to incrementally swap blocks to transistor subcircuits in Phase 3.",
+      "expected_output": "Should point to the 10-bit behavioral Verilog-A library under assets/va/behavioral_10b/ (va_cdac_10b_diff.va with c_par_ratio/dm_msb/tau_settle, va_cmp_dynamic.va with vos/vnoise_rms/tau_regen, va_sar_logic_10b_async.va, va_dac_10b_diff.va) driven by assets/tb/adc_top/tb_sar_adc_fft.scs and tb_sar_adc_ramp_dnl.scs, and explain how to swap in transistor blocks one at a time.",
       "files": [
         "SKILL.md",
         "assets/va/behavioral_10b/va_cdac_10b_diff.va",
@@ -252,10 +241,10 @@
     {
       "id": 28,
       "prompt": "How do I verify an LDO powering my SAR ADC in Spectre for stability, supply rejection, noise, and CDAC burst droop without breaking the DC bias point?",
-      "expected_output": "Should reference references/ldo.md and delegate full standalone Spectre LDO testbenches to the canonical skills/ldo/ skill: expose a breakable feedback sense pin (FB_IN) and insert an iprobe for Spectre stb analysis across light-to-full load (checking DC gain T0, UGF, PM >= 45-60 deg, GM >= 10 dB), run AC PSRR(f), |Zout(f)|, and integrated output noise, and run fast load-step transient droop verification.",
+      "expected_output": "Should delegate the regulator testbenches to the ldo skill (iprobe and stb from light to full load, PSRR, output impedance, noise, load step), and state what the ADC adds: reference and supply noise is sampled at every bit decision and folds, so it is integrated over the full path bandwidth and not only to fs/2; the allowed ripple follows from 0.5 LSB; code-dependent reference charge gives HD3, which tb_sar_adc_vref_droop.scs shows.",
       "files": [
-        "references/ldo.md",
-        "SKILL.md"
+        "references/design-and-tradeoffs.md",
+        "assets/tb/adc_top/tb_sar_adc_vref_droop.scs"
       ]
     },
     {
@@ -271,11 +260,11 @@
     {
       "id": 30,
       "prompt": "How do I verify reference buffer droop and decoupling capacitor sizing for a SAR ADC in Spectre, and why does undersized C_decap degrade HD3 rather than just linear gain?",
-      "expected_output": "Should point to assets/tb/adc_top/tb_sar_adc_vref_droop.scs and assets/va/behavioral_10b/va_vref_buffer.va: explain that signal-dependent CDAC charge draws droop VREF during MSB/MSB-1 trials so subsequent bits experience asymmetric reference error between large and small inputs (creating odd-order HD3 and ENOB collapse), and show how to compare stiff ideal VREF, undersized C_decap, and properly decoupled VREF via Spectre alter while capturing peak droop [mV], settling error [LSB], and ENOB/SFDR/HD3 recovery.",
+      "expected_output": "Should point to assets/tb/adc_top/tb_sar_adc_vref_droop.scs and assets/va/behavioral_10b/va_vref_buffer.va: explain that signal-dependent CDAC charge draws droop VREF during MSB/MSB-1 trials so subsequent bits experience asymmetric reference error between large and small inputs (creating odd-order HD3 and ENOB collapse), and show how to compare stiff ideal VREF, undersized C_decap, and properly decoupled VREF via Spectre alter while capturing peak droop [mV], the error in the middle of the hold phase [LSB], and ENOB/SFDR/HD3 recovery.",
       "files": [
         "assets/tb/adc_top/tb_sar_adc_vref_droop.scs",
         "assets/va/behavioral_10b/va_vref_buffer.va",
-        "references/robustness-and-system.md"
+        "references/design-and-tradeoffs.md"
       ]
     },
     {
@@ -291,7 +280,7 @@
     {
       "id": 32,
       "prompt": "How do I verify both full-ADC transient noise SNR against my analytical kT/C + comparator budget and measure Effective Resolution Bandwidth (ERBW) / RMS aperture jitter in Spectre?",
-      "expected_output": "Should point to assets/tb/adc_top/tb_sar_adc_trannoise_fft.scs (dual coherent FFT with noiseruns=1 + grounded-input histogram extracting sigma_total_lsb, sigma_in_uvrms, offset_lsb, cross-checked against P_q + P_kTC + P_cmp) and assets/tb/adc_top/tb_sar_adc_erbw_jitter.scs (4-frequency coherent prime-bin alter sweep spanning low-frequency to 2nd-Nyquist sub-sampling to extract ENOB(f_in), ERBW at 0.5-bit drop, and inverted RMS aperture jitter t_j_est_fs).",
+      "expected_output": "Should point to assets/tb/adc_top/tb_sar_adc_trannoise_fft.scs (full-scale and small coherent sine with noiseruns=1 and a noisefmax above the noise bandwidth, extracting sigma_in_uvrms with its error and offset_lsb, checked against P_q + P_kTC + P_cmp; a grounded-input histogram is unreliable below about 0.5 LSB rms) and assets/tb/adc_top/tb_sar_adc_erbw_jitter.scs (4-frequency coherent prime-bin alter sweep spanning low-frequency to 2nd-Nyquist sub-sampling to extract ENOB(f_in), ERBW at 0.5-bit drop, and inverted RMS aperture jitter t_j_est_fs).",
       "files": [
         "assets/tb/adc_top/tb_sar_adc_trannoise_fft.scs",
         "assets/tb/adc_top/tb_sar_adc_erbw_jitter.scs",
@@ -302,7 +291,7 @@
     {
       "id": 33,
       "prompt": "How do I verify sub-radix-2 SAR CDAC redundancy recovery and foreground digital weight calibration under 2-3% MSB capacitor mismatch in Spectre?",
-      "expected_output": "Should point to assets/tb/cdac/tb_cdac_mismatch_redundancy.scs, assets/va/behavioral_10b/va_cdac_10b_redundant.va, and assets/tb/cdac/analyze_cdac.py mismatch_cal: inject an MSB decision settling error inside the redundancy margin (e.g. +/-56 LSB) to confirm zero missing codes on a ramp and unchanged ENOB, then inject MSB capacitor mismatch to show uncalibrated INL/SFDR degradation and apply blind sine-wave foreground least-squares digital weight calibration on the raw 11-bit redundant decisions to recover INL < 0.25 LSB and SFDR by > 20 dB.",
+      "expected_output": "Should point to assets/tb/cdac/tb_cdac_mismatch_redundancy.scs, assets/va/behavioral_10b/va_cdac_10b_redundant.va, and assets/tb/cdac/analyze_cdac.py mismatch_cal: inject an MSB decision settling error inside the redundancy margin (e.g. +/-56 LSB) to confirm zero missing codes on a ramp and unchanged ENOB, then inject MSB capacitor mismatch to show uncalibrated INL/SFDR degradation and apply blind sine-wave foreground least-squares digital weight calibration on the raw 11-bit redundant decisions to recover SFDR by > 20 dB, noting that the binned sine residual is not a peak INL and that the weights are judged on the samples used to fit them.",
       "files": [
         "assets/tb/cdac/tb_cdac_mismatch_redundancy.scs",
         "assets/va/behavioral_10b/va_cdac_10b_redundant.va",
@@ -315,8 +304,7 @@
       "expected_output": "Should point to assets/tb/adc_top/tb_ti_sar_mismatch.scs and analyze_adc_top.py ti_sar: clock 4 SAR ADC channels at 0, 90, 180, 270 deg (fs_eff = 4*fs_ch) with coherent prime-bin input (e.g. m_bin=97, N=256) so offset spurs (fs/4, fs/2), gain/timing-skew image spurs (k*fs/4 +/- f_in), and harmonics fall on distinct bins, estimate per-channel offset, gain, and timing skew via coherent sine fitting, and apply digital offset/gain plus bandlimited FFT-differentiator skew equalization to recover SFDR and ENOB.",
       "files": [
         "assets/tb/adc_top/tb_ti_sar_mismatch.scs",
-        "assets/tb/adc_top/analyze_adc_top.py",
-        "references/robustness-and-system.md"
+        "assets/tb/adc_top/analyze_adc_top.py"
       ]
     },
     {
